@@ -48,7 +48,7 @@ run time by going live or by selecting an available test:
 
 - **Closed-loop test driver**: a regression test's scripted driver and fault
   injection, plus the engine, sensor and boost models of
-  [Appendix C](#appendix-b-how-the-closed-loop-models-work).
+  [Appendix B](#appendix-b-how-the-closed-loop-models-work).
 - **Web UI test driver**: the live dashboard's controls, sent through the
   bridge. An input left on **auto** follows the closed-loop model.
 - **FTECH9 log replay driver**: every input taken row by row from a recorded
@@ -111,6 +111,7 @@ Contents
 12. [Credits](#12-credits)
 - [Appendix A. Regression tests](#appendix-a-regression-tests)
 - [Appendix B. How the closed-loop models work](#appendix-b-how-the-closed-loop-models-work)
+- [Appendix C. DME Schematics](#appendix-c-dme-schematics)
 
 ---
 
@@ -141,8 +142,9 @@ newer: Ubuntu 22.04, Arch, ...) and Windows x86_64. Each is one archive,
 
 #### Downloading a release from the command line
 
-The release archives are public, so no GitHub login is needed. The examples
-use release `v1.0.9`; for another release, change only the `V` line at the top of the block (the
+The release archives are public, so no GitHub login is needed. Each
+block looks up the latest release by itself (the `V` line); for a particular
+release, set `V` by hand instead (`V=v1.0.10`, say; the
 [Releases page](https://github.com/whalenlg/dmeklr-lite/releases) lists
 them).
 
@@ -154,14 +156,14 @@ first time, only the last line (from the package folder) is needed.
 
 | Platform | Archive |
 |---|---|
-| macOS (Apple Silicon) | `dmeklr-lite-v1.0.9-macos-arm64.tar.gz` |
-| Linux x86_64 | `dmeklr-lite-v1.0.9-linux-x86_64.tar.gz` |
-| Windows x86_64 | `dmeklr-lite-v1.0.9-windows-x86_64.zip` |
+| macOS (Apple Silicon) | `dmeklr-lite-v1.0.10-macos-arm64.tar.gz` |
+| Linux x86_64 | `dmeklr-lite-v1.0.10-linux-x86_64.tar.gz` |
+| Windows x86_64 | `dmeklr-lite-v1.0.10-windows-x86_64.zip` |
 
 **macOS** (Terminal):
 
 ```sh
-V=v1.0.9
+V=$(curl -fsSL https://api.github.com/repos/whalenlg/dmeklr-lite/releases/latest | sed -n 's/.*"tag_name": *"\([^"]*\)".*/\1/p')   # latest release
 curl -LO https://github.com/whalenlg/dmeklr-lite/releases/download/$V/dmeklr-lite-$V-macos-arm64.tar.gz
 tar -xzf dmeklr-lite-$V-macos-arm64.tar.gz
 cd dmeklr-lite-$V-macos-arm64
@@ -172,7 +174,7 @@ python3 -m venv .venv && .venv/bin/pip install -r requirements.txt
 **Linux:**
 
 ```sh
-V=v1.0.9
+V=$(curl -fsSL https://api.github.com/repos/whalenlg/dmeklr-lite/releases/latest | sed -n 's/.*"tag_name": *"\([^"]*\)".*/\1/p')   # latest release
 curl -LO https://github.com/whalenlg/dmeklr-lite/releases/download/$V/dmeklr-lite-$V-linux-x86_64.tar.gz
 tar -xzf dmeklr-lite-$V-linux-x86_64.tar.gz
 cd dmeklr-lite-$V-linux-x86_64
@@ -190,16 +192,16 @@ and starts it with the dashboard open in the browser:
 irm https://raw.githubusercontent.com/whalenlg/dmeklr-lite/main/install/install_lite_windows.ps1 | iex
 ```
 
-Run it again to update. Afterwards, start it with the desktop shortcut.
+Run the same command again to upgrade to a newer release: stop the running one first (Ctrl+C), and the new version goes in a folder beside the older one and brings your images and setups over ([Upgrading to a new version](#upgrading-to-a-new-version)). Afterwards, start it with the desktop shortcut.
 For a particular release or folder, download
 `install/install_lite_windows.ps1` and run
-`powershell -ExecutionPolicy Bypass -File install_lite_windows.ps1 -Version v1.0.9 -Dir C:\dmeklr`
+`powershell -ExecutionPolicy Bypass -File install_lite_windows.ps1 -Version v1.0.10 -Dir C:\dmeklr`
 (`-Help` lists the options). By hand, the same steps are:
 
 ```powershell
 cd $HOME
 $ProgressPreference = 'SilentlyContinue'   # Invoke-WebRequest is very slow without it
-$V = "v1.0.9"
+$V = (Invoke-RestMethod https://api.github.com/repos/whalenlg/dmeklr-lite/releases/latest).tag_name   # latest release
 Invoke-WebRequest https://github.com/whalenlg/dmeklr-lite/releases/download/$V/dmeklr-lite-$V-windows-x86_64.zip -OutFile dmeklr-lite-$V-windows-x86_64.zip
 Expand-Archive dmeklr-lite-$V-windows-x86_64.zip -DestinationPath .
 cd dmeklr-lite-$V-windows-x86_64
@@ -214,7 +216,7 @@ then a new PowerShell window).
 With the [GitHub CLI](https://cli.github.com) (`gh`) installed, this
 downloads the latest release's archive for one platform on any system
 (`linux-x86_64` or `windows-x86_64` in place of `macos-arm64` for the
-others; put a tag such as `v1.0.9` after `download` for a particular one):
+others; put a tag such as `v1.0.10` after `download` for a particular one):
 
 ```sh
 gh release download -R whalenlg/dmeklr-lite -p '*macos-arm64*'
@@ -237,6 +239,107 @@ Notes:
   `run_lite.cmd` still runs, and only the MAPS tabs' graphs need Python.
 * **Debian / Ubuntu:** if `python3 -m venv` says *ensurepip is not
   available*, run `sudo apt install python3-venv` and repeat the line.
+
+#### Upgrading to a new version
+
+A new version does not replace the one you have. It unpacks into a folder
+of its own (`dmeklr-lite-<version>-<platform>`) **beside** the older one,
+and the first time you start it, it copies your ROM images, setups,
+snapshots and runs over from the older folder. Your old folder is left
+exactly as it was, so you can go back to it.
+
+**Windows**, the short way:
+
+1. Stop the version that is running: **Ctrl+C** in its window, or close
+   the window.
+2. In PowerShell (a normal window, not *Run as administrator*), run the
+   same command you installed with:
+
+   ```powershell
+   irm https://raw.githubusercontent.com/whalenlg/dmeklr-lite/main/install/install_lite_windows.ps1 | iex
+   ```
+
+   It downloads the latest release into your home folder next to the old
+   one, makes its venv, copies your images and setups over, points the
+   **DME+KLR lite** desktop shortcut at the new version, and starts it.
+   (If you installed with `-Dir`, pass the same `-Dir` again.)
+3. From then on, start it with the desktop shortcut as before.
+
+**macOS and Linux:**
+
+1. Stop the version that is running: **Ctrl+C** in its terminal.
+2. `cd` to the folder that **holds** the old `dmeklr-lite-*` folder (not
+   into the old folder itself). If you followed the install steps above,
+   that is the folder you were in when you ran them, usually your home
+   folder:
+
+   ```sh
+   cd ~          # the folder with dmeklr-lite-v1.0.10-macos-arm64 (or similar) in it
+   ls -d dmeklr-lite-*
+   ```
+
+3. Run your platform's install block from
+   [Getting the package](#getting-the-package) again, all six lines. It
+   downloads the latest release, unpacks it beside the old folder, makes
+   its venv and starts it. On that first start the terminal lists what it
+   copied from the old folder.
+4. From then on, start the new version from its own folder
+   (`cd dmeklr-lite-<new version>-<platform>` then `./run_lite.sh`). If
+   you had an alias or script that starts the old folder, change it.
+
+**Windows by hand** (the manual PowerShell block above): the same as
+macOS, starting from the folder that holds the old `dmeklr-lite-*` folder
+(the block's `cd $HOME`).
+
+**Check it worked:** open http://127.0.0.1:8951/?live. Your ROM images and
+setups are in the ROM row, and `.upgraded_from` in the new folder names the
+old one it copied from. If they are missing, the new folder was unpacked somewhere other than beside the
+old one; bring them over by naming the old folder (see *Copying again or
+from elsewhere* below).
+
+**When you are happy with the new version**, delete the old
+`dmeklr-lite-*` folder. Nothing in the new one depends on it.
+
+**Downloaded in the browser** instead: unpack the archive into the folder
+that holds the old `dmeklr-lite-*` folder (move it there first if your
+browser saved it in Downloads), then run the `cd`, venv and `run_lite`
+lines of your platform's block.
+
+##### What it copies over
+
+On the new version's first start (`run_lite.sh` / `run_lite.cmd`, and the
+Windows installer) `upgrade_lite.mjs` finds the newest older
+`dmeklr-lite-*` folder beside it and copies in what you added there:
+
+| From the older folder | What it is |
+|---|---|
+| `bin_images/dme`, `bin_images/klr` | your ROM dumps, and `edited/`: the images saved from the code windows |
+| `dme_klr/live/obj/roms/` | `setups.json` (the setups made with *Add new setup*), images loaded with LOAD .mem, edited images not yet saved |
+| `data/` | snapshots and your own regression logs (not the older release's downloaded logs, which belong to it, nor the map-graph cache); skipped when `DMEKLR_TMP` points elsewhere, since then both versions use that folder |
+
+Files the new version already has (its README files, its TEST rows) are
+kept. Edited images that named their base image in the older folder are
+pointed at the copy in the new one. The older folder is not changed:
+delete it once the new version has your images and setups. The terminal
+shows what was copied, and `.upgraded_from` in the new folder records it.
+
+##### Copying again or from elsewhere
+
+It runs once. To copy from a folder somewhere else, or again, run one of
+these from the **new** version's folder:
+
+```sh
+node upgrade_lite.mjs --from ~/Downloads/dmeklr-lite-v1.0.10-macos-arm64
+node upgrade_lite.mjs --again          # the newest older folder beside it, again
+node upgrade_lite.mjs --dry-run        # only say what it would copy
+```
+
+A disassembly workbook you edited by hand (`dme/disassemble`,
+`klr/disassemble`) is not copied: the new version makes its workbooks
+again from your images, with its own annotations.
+
+Only the new version needs `upgrade_lite.mjs`, so upgrading from v1.0.10
+or older works the same way.
 
 #### The release's regression logs and FSTs (optional)
 
@@ -421,8 +524,12 @@ the right map graphs.
   **LOAD LOG** and **MANUAL ↗**, which opens this manual in
   a new tab.
 * **Tab rows.** Row 1 holds the DME tabs, row 2 the KLR tabs, and row 3 holds
-  **TIMELINE** (DME and KLR together). In live mode it also holds **DME CODE**
-  and **KLR CODE**.
+  **TIMELINE** (DME and KLR together). Each CPU's row starts with OVERVIEW,
+  **CODE** and **PERF** (the time spent in each routine, see
+  [Performance](#performance-time-in-each-routine)). CODE works in live mode
+  only and is grayed out in log review; PERF shows a log's routine profile,
+  and is grayed out for a log that has none. In live mode every tab opens in
+  its own window (**↗**).
 * **Scrubber** (log review). It sits under the tabs and stays at the top as
   you scroll. DME tabs step through the DME snapshots. KLR tabs (OVERVIEW,
   PORTS, IRAM, CHARTS, RPM CHARTS, PHASE, DIAG) have their own blue KLR
@@ -433,7 +540,7 @@ the right map graphs.
 
 | Tab | Shows |
 |---|---|
-| **DME OVERVIEW** | Tiles for engine speed, fuel pulse, dwell, lambda correction, accel enrichment, AFM, TPS state, coolant, air temp, battery, load index, ISV step, estimated AFR, ICV PWM and the overload timer, each with the run's min and max. Below them are all the key registers and the control flags (hover a flag for its description) |
+| **DME OVERVIEW** | Tiles for engine speed, fuel pulse, dwell, lambda correction, accel enrichment, AFM, TPS state, coolant, air temp, battery, load index, ISV step, estimated AFR, ICV PWM and the overload timer, each with the run's min and max. Below them are all the key registers, among them the FQS and altitude plug ADC inputs, and the control flags, starting with CAT_INSTALLED (the T0 pin) (hover a flag for its description) |
 | **DME PORTS** | P1, P2 and P3 pin by pin. The three boxes line up at the top, each headed by the port's hex and binary value (a dimmed `0x--` when the log has no port values; hover a cut-off heading for its full text). Only some snapshots carry the port bytes, so between them the last values are held instead of blinking to `?` |
 | **DME IRAM** | All 128 bytes of internal RAM, colour-coded by group, with sub-tabs (ADC, fuel/load, ignition, lambda, flags, RPM/crank, enrich/ISV). Hover a byte for its name and meaning. On **ENRICH/ISV** the ISV's high/low byte pairs are one 16-bit row each (hex, decimal and both bytes in binary): ISV on-time `41h:42h`, ISV off-time `45h:44h` and the ISV integral `7Eh:7Dh` |
 | **DME CHARTS** | RPM, load index, AFM, TPS, injector pulse, lambda correction, ignition advance and its target, ISV, ICV duty, dwell, coolant, FQS and the overload timer against time |
@@ -923,6 +1030,55 @@ curl -X POST --data 'until 2500' http://127.0.0.1:8951/cmd
 
 The full list is in [section 11](#11-reference).
 
+### Performance: time in each routine
+
+**DME PERF ↗** and **KLR PERF ↗** (beside the CODE buttons) open a window
+that times every routine of that CPU as the sim runs:
+
+* a **CALL** (8051 `LCALL` / `ACALL`, 8048 `CALL`) from the routine's first
+  instruction until its `RET` comes back to the instruction after the call;
+* an **INT**errupt from its vector until `RETI` (DME) or `RETR` (KLR).
+
+Each row is one routine, named by the label the CODE window shows at its
+entry, with the number of calls and the **MIN / AVG / MAX / TOTAL** time, in
+µs or in machine cycles (**CYCLES**: 12 clocks on the 8051, 15 on the 8048).
+**% TIME** is TOTAL as a share of the time profiled; the header also gives
+the share of the CPU spent in interrupts. Click a heading to sort; type in
+the box to find a label or address.
+
+![DME PERF: the 1989 DME's routines after 3 s of warm idle, longest total first](manual/live-dme-perf.png)
+
+![KLR PERF: the KLR's timer interrupt and routines over the same run](manual/live-klr-perf.png)
+
+Above, after 3 s at warm idle: on the DME, `call_rd_adc_prc` takes the most
+time and interrupts take about 11% of the CPU; on the KLR, the `timer_int`
+interrupt is the largest item and interrupts take about 15%. The shares add
+to more than 100% because a routine's time includes the routines it calls
+(`map_lookup`'s includes `Get_Map_Addr`'s).
+
+The simulator keeps a call stack, so nested calls and interrupts are counted
+where they belong. With **less interrupts inside** ticked (the default), an
+interrupt taken while a routine ran is left out of that routine's time and
+counted in the interrupt's own row; untick it for the time from call to
+return as the clock saw it. A routine's time includes the routines it calls.
+
+The counts go on from reset (or a snapshot load) while the sim runs,
+updating about once a second and at each stop. **↺ RESET** starts them again
+from now. A routine that hasn't returned yet (the main loop, a call in
+progress) appears once it returns. A return that matches no call (a computed
+jump done with `PUSH` and `RET`) isn't counted, and the window says how many
+there were.
+
+Regression logs carry the same profile for the whole test: each test ends
+with a `DME: [PROF]` and a `KLR: [PROF]` line (Verilator and Icarus runs,
+and log replays), and **CAPTURE LOG** adds the live profile at the moment
+of the capture. Open such a log for review and **DME PERF** / **KLR PERF**
+show it below the tabs, without RESET. With the bridge running, the routines
+are named from the log's own ROM image; without it they show by address.
+Older logs have no profile, and the buttons stay grayed out for them.
+
+![DME PERF in log review: the profile at the end of warm_idle_5s](manual/log-dme-perf.png)
+
 ---
 
 ## 7. Debugging a log at a chosen time
@@ -1342,6 +1498,7 @@ per line:
 | `bp add dme\|klr <hex> if <mem>[.<bit>] <op> <val>` | Conditional breakpoint (`==`, `!=`, `<`, `>`; unsigned; hex) |
 | `bp clear` | Clear all breakpoints |
 | `trace dme\|klr [N]` | Last N instruction addresses |
+| `prof [dme\|klr]`, `prof reset [dme\|klr]` | Print the routine profile (`SIM: [PROF]`, the PERF windows), or start its counts again |
 | `interval <ms>\|default` | Simulated ms between DS snapshots (the RESOLUTION box), 1 to 10000; `default` goes back to the build's. Answers `SIM: [INTERVAL] ms=<n> default=<n>` |
 | `snap` | Dump a RAM snapshot now |
 | `rom dme\|klr <path>` | Load a `.mem` image (paused) |
@@ -1721,6 +1878,47 @@ full engine map. Targets between those points (for example
 the settled RPM in the log rather than assuming the target. Fuel-quality
 positions change the firmware's fuel and timing but not the engine model's
 torque, since the 951's fuel-quality plug selects octane rather than energy.
+
+
+## Appendix C. DME Schematics
+
+Two sheets of the Bosch 951 ML3.1 (1988) Motronic DME, Bosch number
+0 261 200 075, Porsche number 951.618.121.08. Click a sheet to open it at
+full size. The blue labels and the "SCH error" notes were added to these
+copies by hand; they are not part of the Bosch drawing.
+
+### Page 1: analog part
+
+[![DME schematic page 1, analog part: system connector, input conditioning and output drivers](manual/dme-schematic-analog.png)](manual/dme-schematic-analog.png)
+
+The 35-pin system connector on the left and the V1.x links to the digital
+sheet on the right. In between are the input conditioning (airflow, O2,
+temperature, speed and reference sensors, throttle and full-load inputs),
+the 5 V regulator (L4705), and the power output stages: the idle control
+valve open and close drivers, the DME relay, the injector driver (S400) and
+the ignition coil driver, plus the tach and KLR trigger outputs.
+
+### Page 2: digital part
+
+[![DME schematic page 2, digital part: 8051 CPU, ADC0809 and EPROM](manual/dme-schematic-digital.png)](manual/dme-schematic-digital.png)
+
+The 8051 CPU (S700, 6 MHz crystal) with its 74LS373 address latch (S702)
+and 2764 EPROM (S701), the ADC0809 8-channel A/D converter (S703), the
+speed and reference-mark sensor conditioning (S100), the CD4049 output
+buffers, and the LM139 comparators for reset and the diagnostic input. The
+V2.x pins on the left join the analog sheet. The ADC channels, as labelled
+on this sheet:
+
+| ADC input | Signal |
+|---|---|
+| IN0 | Air Flow Sensor 2 |
+| IN1 | 12 V pull-up |
+| IN2 | Air Flow Sensor 1 |
+| IN3 | Cylinder head temperature |
+| IN4 | Altitude correction |
+| IN5 | Ground |
+| IN6 | Throttle idle |
+| IN7 | Fuel quality |
 
 
 ---

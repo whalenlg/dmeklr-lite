@@ -6,14 +6,17 @@
  they are missing, downloads the lite package from the GitHub release,
  unpacks it, makes its Python venv, puts a "DME+KLR lite" shortcut on the
  desktop and starts it, opening http://127.0.0.1:8951/?live in the browser.
- Running it again updates to the release asked for and keeps data\.
+ Running it again installs the release asked for beside the older one, and
+ brings your ROM images, image setups, snapshots and runs over from the
+ newest older dmeklr-lite-* folder in -Dir (upgrade_lite.mjs; the older
+ folder is left as it is).
 
  Usage (PowerShell; a normal window, not "Run as administrator"):
      irm https://raw.githubusercontent.com/whalenlg/dmeklr-lite/main/install/install_lite_windows.ps1 | iex
  or, with options, from a downloaded copy:
      powershell -ExecutionPolicy Bypass -File install_lite_windows.ps1 [options]
 
-   -Version TAG   release to install, e.g. v1.0.9 (default: the latest)
+   -Version TAG   release to install, e.g. v1.0.10 (default: the latest)
    -Dir DIR       folder to unpack it in (default: your home folder)
    -NoPython      skip Python and the venv (only the MAPS tabs' graphs need it)
    -Logs          also download the release's regression logs (.dash.log,
@@ -137,6 +140,16 @@ Invoke-WebRequest $url -OutFile $zip -UseBasicParsing
 Expand-Archive $zip -DestinationPath $Dir -Force
 Remove-Item $zip -Force -ErrorAction SilentlyContinue
 if (-not (Test-Path (Join-Path $Pkg 'run_lite.cmd'))) { Die "the archive didn't unpack to $Pkg" }
+
+# -- Your files from an older version ---------------------------------------------
+# ROM images, setups, snapshots and runs from the newest older
+# dmeklr-lite-* folder beside this one; once (run_lite.cmd also tries)
+$upg = Join-Path $Pkg 'upgrade_lite.mjs'
+if (Test-Path $upg) {
+    Step 'Your ROM images and setups from an older version'
+    & node $upg
+    if ($LASTEXITCODE -ne 0) { Warn "couldn't bring them over; run: node $upg --from <older folder>" }
+}
 
 # -- Python venv --------------------------------------------------------------
 if ($Py) {
