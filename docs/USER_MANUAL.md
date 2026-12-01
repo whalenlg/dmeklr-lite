@@ -112,6 +112,7 @@ Contents
 - [Appendix A. Regression tests](#appendix-a-regression-tests)
 - [Appendix B. How the closed-loop models work](#appendix-b-how-the-closed-loop-models-work)
 - [Appendix C. DME Schematics](#appendix-c-dme-schematics)
+- [Appendix D. Engine model defaults](#appendix-d-engine-model-defaults)
 
 ---
 
@@ -144,7 +145,7 @@ newer: Ubuntu 22.04, Arch, ...) and Windows x86_64. Each is one archive,
 
 The release archives are public, so no GitHub login is needed. Each
 block looks up the latest release by itself (the `V` line); for a particular
-release, set `V` by hand instead (`V=v1.0.10`, say; the
+release, set `V` by hand instead (`V=v1.0.11`, say; the
 [Releases page](https://github.com/whalenlg/dmeklr-lite/releases) lists
 them).
 
@@ -156,9 +157,9 @@ first time, only the last line (from the package folder) is needed.
 
 | Platform | Archive |
 |---|---|
-| macOS (Apple Silicon) | `dmeklr-lite-v1.0.10-macos-arm64.tar.gz` |
-| Linux x86_64 | `dmeklr-lite-v1.0.10-linux-x86_64.tar.gz` |
-| Windows x86_64 | `dmeklr-lite-v1.0.10-windows-x86_64.zip` |
+| macOS (Apple Silicon) | `dmeklr-lite-v1.0.11-macos-arm64.tar.gz` |
+| Linux x86_64 | `dmeklr-lite-v1.0.11-linux-x86_64.tar.gz` |
+| Windows x86_64 | `dmeklr-lite-v1.0.11-windows-x86_64.zip` |
 
 **macOS** (Terminal):
 
@@ -195,7 +196,7 @@ irm https://raw.githubusercontent.com/whalenlg/dmeklr-lite/main/install/install_
 Run the same command again to upgrade to a newer release: stop the running one first (Ctrl+C), and the new version goes in a folder beside the older one and brings your images and setups over ([Upgrading to a new version](#upgrading-to-a-new-version)). Afterwards, start it with the desktop shortcut.
 For a particular release or folder, download
 `install/install_lite_windows.ps1` and run
-`powershell -ExecutionPolicy Bypass -File install_lite_windows.ps1 -Version v1.0.10 -Dir C:\dmeklr`
+`powershell -ExecutionPolicy Bypass -File install_lite_windows.ps1 -Version v1.0.11 -Dir C:\dmeklr`
 (`-Help` lists the options). By hand, the same steps are:
 
 ```powershell
@@ -216,7 +217,7 @@ then a new PowerShell window).
 With the [GitHub CLI](https://cli.github.com) (`gh`) installed, this
 downloads the latest release's archive for one platform on any system
 (`linux-x86_64` or `windows-x86_64` in place of `macos-arm64` for the
-others; put a tag such as `v1.0.10` after `download` for a particular one):
+others; put a tag such as `v1.0.11` after `download` for a particular one):
 
 ```sh
 gh release download -R whalenlg/dmeklr-lite -p '*macos-arm64*'
@@ -274,7 +275,7 @@ exactly as it was, so you can go back to it.
    folder:
 
    ```sh
-   cd ~          # the folder with dmeklr-lite-v1.0.10-macos-arm64 (or similar) in it
+   cd ~          # the folder with dmeklr-lite-v1.0.11-macos-arm64 (or similar) in it
    ls -d dmeklr-lite-*
    ```
 
@@ -329,7 +330,7 @@ It runs once. To copy from a folder somewhere else, or again, run one of
 these from the **new** version's folder:
 
 ```sh
-node upgrade_lite.mjs --from ~/Downloads/dmeklr-lite-v1.0.10-macos-arm64
+node upgrade_lite.mjs --from ~/Downloads/dmeklr-lite-v1.0.11-macos-arm64
 node upgrade_lite.mjs --again          # the newest older folder beside it, again
 node upgrade_lite.mjs --dry-run        # only say what it would copy
 ```
@@ -338,14 +339,14 @@ A disassembly workbook you edited by hand (`dme/disassemble`,
 `klr/disassemble`) is not copied: the new version makes its workbooks
 again from your images, with its own annotations.
 
-Only the new version needs `upgrade_lite.mjs`, so upgrading from v1.0.10
+Only the new version needs `upgrade_lite.mjs`, so upgrading from v1.0.11
 or older works the same way.
 
 #### The release's regression logs and FSTs (optional)
 
 A release can also carry the regression runs it was checked with, as
 separate downloads you take only if you want them: for each ROM pair
-(`89`, `86`, `carpokes`, …) the `.dash.log`s with their run logs and
+(`1989_stock`, `1986_stock`, `CarPokes_performance`, …) the `.dash.log`s with their run logs and
 reports (about 100–150 MB), and the iverilog runs' FST waveforms for
 GTKWave (about 14 GB, in parts). Any of these gets them:
 
@@ -358,8 +359,8 @@ GTKWave (about 14 GB, in parts). Any of these gets them:
 
   ```sh
   python3 dme_klr/release_logs.py fetch                  # the logs, every ROM pair
-  python3 dme_klr/release_logs.py fetch --rom 89         # one ROM pair's
-  python3 dme_klr/release_logs.py fetch --rom 89 --fst --tests 'cl_ramp_*'   # FSTs of some tests too
+  python3 dme_klr/release_logs.py fetch --rom 1989_stock # one ROM pair's
+  python3 dme_klr/release_logs.py fetch --rom 1989_stock --fst --tests 'cl_ramp_*'   # FSTs of some tests too
   python3 dme_klr/release_logs.py list                   # what the release has
   ```
 
@@ -429,12 +430,14 @@ python3 run_tests.py -j 4 cl_ramp_*   # some, 4 at a time
 ```
 
 Each test is checked (PASS / WARN / FAIL) and writes
-`data/dme_klr/89/v_dash_logs/<test>.dash.log`; open it in the dashboard.
-`89` is the folder of the default 1989 images; a run on other images writes
-in that pair's own folder (`86` for the 1986 pair, `carpokes` for the
-CarPokes one, otherwise the DME image's name, e.g. `28PIN_DME_PERFORMANCE`), so
-runs on different DME images never overwrite each other's logs (two such runs
-with one DME image and different KLR images share a folder). Each
+`data/dme_klr/1989_stock/v_dash_logs/<test>.dash.log`; open it in the dashboard.
+Each DME + KLR pair writes in its setup's own folder, named by the setup
+(anything but letters, digits and `_ . + -` becomes `_`): `1989_stock` for
+the default 1989 images, `1986` for the 1986 pair, `CarPokes_performance`
+for the CarPokes one, a saved setup's name for its two images (e.g.
+`My_tune` for *My tune*), otherwise
+the two images' names, `<dme>+<klr>`, e.g. `28PIN_DME_PERFORMANCE+89KLR_951`),
+so runs on different DME + KLR pairs never overwrite each other's logs. Each
 kind of warning a run prints (a PASS's too), and a WARN or FAIL verdict, also
 adds a TEST row to the live page's SNAPSHOTS list
 ([section 7](#7-debugging-a-log-at-a-chosen-time)). The package ships one
@@ -570,7 +573,7 @@ a log in any of three ways; each one loads it straight away:
 
 * **Regression logs list.** With the bridge running (`dme_klr/live/bridge.mjs`),
   the dialog lists every `.dash.log` from the regression runs, from each ROM
-  pair's folder (`$DMEKLR_TMP/dme_klr/<rom>/`: `89`, `86`, `carpokes`, …):
+  pair's folder (`$DMEKLR_TMP/dme_klr/<rom>/`: `1989_stock`, `1986_stock`, `CarPokes_performance`, …):
   **Verilator** runs (`v_dash_logs`, from `v_run_dashboard_tests.sh` or
   `run_tests.py`) in blue and **iverilog** runs (`dash_logs`, from
   `run_dashboard_tests.sh`) in orange, with the **ROM** folder each came
@@ -580,7 +583,7 @@ a log in any of three ways; each one loads it straight away:
   hides them. **GET RELEASE LOGS** under the list fetches this version's.
   Click a row to open that log.
   * Type in the **filter** box to narrow the list. Every word must match the
-    test name, simulator or ROM folder, so `cl verilator 86` finds the
+    test name, simulator or ROM folder, so `cl verilator 1986_stock` finds the
     Verilator closed-loop runs on the 1986 images.
   * **Include Verilator logs**, **Include iverilog logs** and **Include Live
     logs** hide each kind. **Live** logs (purple) are the captures from live
@@ -815,6 +818,37 @@ timeline and both code debuggers across your screens while the sim runs.
 
 ![DME CHARTS in its own window](manual/live-dme-charts-window.png)
 
+### Changing memory and flags
+
+In live mode the **DME IRAM** and **KLR IRAM** windows are editable: click a
+byte, a row or a flag to open an editor for it.
+
+* **DME IRAM**: any cell of **ALL**, any row of the sub-tabs (on
+  **ENRICH/ISV** a 16-bit row edits both of its bytes at once), and any bit
+  on **FLAGS**, which edits that one flag (0 or 1).
+* **KLR IRAM**: any byte of **RAM GRID** and any card of **KNOWN**.
+
+The editor shows the address, its name and meaning, and the **CURRENT** value
+the sim holds (its newest snapshot, even when the window is held at an
+earlier time). Type the **NEW VALUE** in hex (`3F`, `0x3F`, `3Fh`) or switch
+to **DEC**, or click the bit boxes under it to flip single bits; a flag has
+**0** / **1** buttons instead. **SAVE** (or Enter) writes it into the running
+sim; **CLOSE** or Esc leaves without writing.
+
+* Paused, the value is written at once and a fresh snapshot follows, so the
+  views show it; **RUN** or **STEP** carries on from it. This is the way to
+  try a change: pause, set the byte or flag, then step through the code that
+  reads it.
+* Running, it is written at once too, but the firmware may change it again
+  straight away (a value it recomputes every pass, such as the RPM in 37h).
+* The write isn't an instruction's, so it is not in the write log and does
+  not trip a watch.
+* A log review can't be changed: there the views stay read-only.
+
+![Editing a DME flag: FLAGS_23 bit 5, FUEL_CUT_FLAG](manual/live-edit-flag.png)
+
+![Editing a KLR RAM byte](manual/live-edit-klr-ram.png)
+
 ---
 
 ## 6. The code debugger
@@ -949,8 +983,12 @@ images saved from edits, marked **(edited)**) and **SAVE SETUP**. A saved
 setup's name again replaces it (**REPLACE SETUP**); the built-in names are
 taken. In **RUN REGRESSIONS** a saved setup is in the
 ROM pair list as `<name> (setup)`: picking it runs every test on those two
-images (`DME_ROM_FILE` / `KLR_ROM_FILE`), with the logs in the DME image's
-folder, `tmp/dme_klr/<image name>`. Setups are kept in `obj/roms/setups.json`.
+images (`DME_ROM_FILE` / `KLR_ROM_FILE`), with the logs in the setup's own
+folder, `tmp/dme_klr/<setup name>` (anything but letters, digits and
+`_ . + -` in the name becomes `_`: *My tune* writes in `tmp/dme_klr/My_tune`),
+so every DME + KLR pair keeps its own logs. A name whose folder another
+setup's already is (a built-in setup's, or *My_tune* beside *My tune*) is
+refused. Setups are kept in `obj/roms/setups.json`.
 
 ### Breakpoints
 
@@ -1501,6 +1539,7 @@ per line:
 | `prof [dme\|klr]`, `prof reset [dme\|klr]` | Print the routine profile (`SIM: [PROF]`, the PERF windows), or start its counts again |
 | `interval <ms>\|default` | Simulated ms between DS snapshots (the RESOLUTION box), 1 to 10000; `default` goes back to the build's. Answers `SIM: [INTERVAL] ms=<n> default=<n>` |
 | `snap` | Dump a RAM snapshot now |
+| `poke dme\|klr <mem>[.<bit>] <val> ...` | Write a RAM byte (DME iram / KLR ram, hex address, hex value) or one bit of it (`0` / `1`), paused or running; several pairs are written at the same moment. Answers `SIM: [POKE] dme 23.5 0->1` per write; paused, a fresh snapshot follows (the dashboard's memory editors) |
 | `rom dme\|klr <path>` | Load a `.mem` image (paused) |
 | `save [label]`, `load <dir>` | Save or restore a snapshot |
 | `autosnap on\|off\|max <n>`, `breakonwarn on\|off` | Warning snapshots |
@@ -1919,6 +1958,99 @@ on this sheet:
 | IN5 | Ground |
 | IN6 | Throttle idle |
 | IN7 | Fuel quality |
+
+
+## Appendix D. Engine model defaults
+
+These are the values the simulated engine and its sensors use when a test
+sets nothing else. Each one is a `-D` define (or a `localparam`) in the file
+named, so a test can override most of them. How the pieces fit together is in
+[Appendix B](#appendix-b-how-the-closed-loop-models-work).
+
+### AFM
+
+The AFM (DME ADC ch0) has a different source depending on the kind of test:
+
+| Builds | Input | AFM output (ADC counts) | Source |
+|---|---|---|---|
+| Open loop (`ramp_to_*`, idle and fault tests) | The scripted RPM ramp | Straight line from 40 (0x28, 0.78 V) at 840 rpm to 235 (0xEB, 4.60 V) at 6500 rpm, clamped outside that range | `var_interrupt_gen.v`, `afm_calc` |
+| Closed-loop ramps (`cl_ramp_to_*`, `overrun_cutoff`) and live mode | The driver's throttle command (`AFM_CL_TARGET`, pressed at 2.0 s) | The throttle's own path, 250 ms later | `i8051_dashboard_tb.v`, `AFM_CL_RAMP` |
+| Closed-loop idle (`cl_warm_idle`, `cl_cold_start`, AC and ISV tests) | The engine model's RPM | Log curve from 40 at 840 rpm up to 216 (0xD8), then 235 at 6818 rpm, plus the idle valve's bypass air | `var_interrupt_gen_cl.v`, `afm_calc` |
+
+In the closed-loop ramps the throttle (`afm_wiper_ramp`, which is also the
+KLR's throttle angle) and the AFM (`afm_cl`) both move 1 count every
+1.42 ms (`AFM_CL_STEP_NS` = 1,420,454 ns), so a full swing from idle to
+0xD8 takes about 0.25 s. The AFM starts that same swing 250 ms after the
+throttle (`AFM_LAG_NS`), as the air takes time to follow the throttle plate.
+`cl_ramp_to_6000_BOOST`, `cl_ramp_to_6000_BOOST_LOW` and `cl_wot_3000_BOOST_ZERO` slow both to 28.4 ms per count.
+
+[![cl_ramp_to_6000: the throttle command steps at 2.0 s, the throttle ramps to 0xD8 in 0.25 s, the AFM follows 250 ms later](manual/cl-afm-lag.png)](manual/cl-afm-lag.png)
+
+On top of any of these, the sensor reading is shifted for altitude (flow ×
+√density, −3 counts at the default `ALT_DENSITY_X1000` of 880 when the
+altitude switch reads high) and, during an overrun fuel cut in the combined
+DME+KLR build, for the falling RPM and boost.
+
+### Injectors
+
+The injectors are rated 384 cc/min at 3 bar. The car's fuel pressure
+regulator holds 2.5 bar, and flow goes with the square root of pressure, so
+they deliver
+
+New flow = 384 × √(2.5 / 3.0) ≈ 350.5 cc/min (about 5.84 cc/s).
+
+The simulation itself doesn't use this figure. It never turns the pulse
+into a fuel mass: the torque balance compares the firmware's pulse width
+with the firmware's own load (air per stroke), both in the same 2 µs timer
+counts, so only the ratio matters. The flow rate is here to turn a pulse
+width into fuel by hand.
+
+| Setting | Default | Where |
+|---|---|---|
+| Injector flow | 384 cc/min at 3 bar, 350.5 cc/min at the 2.5 bar regulator pressure | car (not used by the model) |
+| Pulse width | iram 4B:4A, in 2 µs Timer 0 counts | firmware |
+| Dead time | 5 × iram 54h counts, added by the firmware before loading Timer 0 | firmware |
+| Injection rate | Once per crank revolution | firmware (`fire_inj`) |
+| Over-length warning | A `[WARN] INJ PW` line when pulse + dead time is longer than one revolution | `i8051_dashboard_tb.v` |
+| Stoich ratio | 1.025: the pulse (4B:4A) that the load (46:47) can burn completely | `CL_STOICH_X1000` = 1025 |
+| Fuel to torque | 14 torque units per ms of burned pulse | `CL_FUEL_SCALE` = 14 |
+
+For example, `warm_idle_5s` settles with 4B:4A = 1134 (2.27 ms) and
+54h = 0x27 (0.39 ms of dead time), so the injectors open for 2.66 ms per
+revolution. The dead time only covers the time the injector takes to open,
+so the fuel comes from the 2.27 ms: 5.84 cc/s × 2.27 ms ≈ 0.0133 cc
+(13.3 mm³) per injector per revolution.
+
+### Engine
+
+| Setting | Default | Define |
+|---|---|---|
+| Idle speed (before engine sync, and the crank target) | 840 rpm | `CL_RPM_TARGET` |
+| Stall floor | 400 rpm | `CL_RPM_MIN` |
+| Rev limit | 6800 rpm | `CL_RPM_MAX` |
+| Inertia (divides each revolution's net torque) | 3 | `CL_INERTIA` |
+| Friction, base | 26 | `CL_FRICTION` |
+| Friction, RPM term | rpm² ÷ 1,247,000 | `CL_FRICTION_RPM2_DIV` |
+| Friction, high-RPM term | (rpm − 4000)³ ÷ 245,000,000, above 4000 rpm only | `CL_FRICTION_HIGHRPM_THRESHOLD`, `CL_FRICTION_CUBIC_DIV` |
+| AC compressor load | 4 (about 50 rpm of droop at idle) | `CL_AC_TORQUE` |
+| Cranking (`cl_cold_start` only) | 100 rpm up to idle over 30 s | `CL_RPM_CRANK_START`, `CL_RPM_CRANK_RAMP_NS` |
+| Idle valve air | 15 AFM counts per 10 % of duty above 31 %, averaged over 200 ms | `CL_ISV_AIR_GAIN`, `CL_ISV_REF_PCT10`, `CL_ISV_WIN_NS` |
+| Flywheel | 132 teeth; the reference pulse is low for 87 teeth and high for 45 | `var_interrupt_gen_cl.v` |
+| Open-loop RPM ramp | `RPMSTART` to `RPMEND` in 200 steps over `RPM_RAMP_PCT` % of `SIM_TIME` | `var_interrupt_gen.v` |
+
+### Sensors
+
+| Input | Default | Define |
+|---|---|---|
+| Battery (DME ch1, KLR ch1) | 0xD8 | `_BATTERY` |
+| Coolant (ch3) | 0x31, about 85 °C | `WARM_COOLANT_RAW` |
+| Air temperature (ch2) | 0x9E, about 20 °C | `WARM_AIRTEMP_RAW` |
+| Altitude switch (ch4) | 0xF8: US, sea level. RoW: 0x99, or 0x56 at altitude | `_ALTITUDE` |
+| Air density at altitude | 0.88 of sea level (about 1000 m) | `ALT_DENSITY_X1000` |
+| Fuel quality (ch7) | 0x00, position 0 | `_FUEL_QUAL` |
+| Throttle switch at idle (ch6) | 0x99, about 3.0 V | `TPS_IDLE_ADC` |
+| O2 sensor | Rich above 1.025, 150 ms of exhaust delay, 30 ms sensor lag | `O2_STOICH_X1000`, `O2_DELAY_MS`, `O2_TAU_MS` |
+| Boost | 500 ms spool lag, 150 ms spool-down in a fuel cut | `klr_tb.v`, `BOOST_CUT_TAU_MS` |
 
 
 ---
