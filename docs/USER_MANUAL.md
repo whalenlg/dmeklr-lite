@@ -145,7 +145,7 @@ newer: Ubuntu 22.04, Arch, ...) and Windows x86_64. Each is one archive,
 
 The release archives are public, so no GitHub login is needed. Each
 block looks up the latest release by itself (the `V` line); for a particular
-release, set `V` by hand instead (`V=v1.0.11`, say; the
+release, set `V` by hand instead (`V=v1.0.12`, say; the
 [Releases page](https://github.com/whalenlg/dmeklr-lite/releases) lists
 them).
 
@@ -157,14 +157,14 @@ first time, only the last line (from the package folder) is needed.
 
 | Platform | Archive |
 |---|---|
-| macOS (Apple Silicon) | `dmeklr-lite-v1.0.11-macos-arm64.tar.gz` |
-| Linux x86_64 | `dmeklr-lite-v1.0.11-linux-x86_64.tar.gz` |
-| Windows x86_64 | `dmeklr-lite-v1.0.11-windows-x86_64.zip` |
+| macOS (Apple Silicon) | `dmeklr-lite-v1.0.12-macos-arm64.tar.gz` |
+| Linux x86_64 | `dmeklr-lite-v1.0.12-linux-x86_64.tar.gz` |
+| Windows x86_64 | `dmeklr-lite-v1.0.12-windows-x86_64.zip` |
 
 **macOS** (Terminal):
 
 ```sh
-V=$(curl -fsSL https://api.github.com/repos/whalenlg/dmeklr-lite/releases/latest | sed -n 's/.*"tag_name": *"\([^"]*\)".*/\1/p')   # latest release
+V=$(curl -fsSLI -o /dev/null -w '%{url_effective}' https://github.com/whalenlg/dmeklr-lite/releases/latest) && V=${V##*/} && echo "Latest release: $V"
 curl -LO https://github.com/whalenlg/dmeklr-lite/releases/download/$V/dmeklr-lite-$V-macos-arm64.tar.gz
 tar -xzf dmeklr-lite-$V-macos-arm64.tar.gz
 cd dmeklr-lite-$V-macos-arm64
@@ -175,7 +175,7 @@ python3 -m venv .venv && .venv/bin/pip install -r requirements.txt
 **Linux:**
 
 ```sh
-V=$(curl -fsSL https://api.github.com/repos/whalenlg/dmeklr-lite/releases/latest | sed -n 's/.*"tag_name": *"\([^"]*\)".*/\1/p')   # latest release
+V=$(curl -fsSLI -o /dev/null -w '%{url_effective}' https://github.com/whalenlg/dmeklr-lite/releases/latest) && V=${V##*/} && echo "Latest release: $V"
 curl -LO https://github.com/whalenlg/dmeklr-lite/releases/download/$V/dmeklr-lite-$V-linux-x86_64.tar.gz
 tar -xzf dmeklr-lite-$V-linux-x86_64.tar.gz
 cd dmeklr-lite-$V-linux-x86_64
@@ -196,7 +196,7 @@ irm https://raw.githubusercontent.com/whalenlg/dmeklr-lite/main/install/install_
 Run the same command again to upgrade to a newer release: stop the running one first (Ctrl+C), and the new version goes in a folder beside the older one and brings your images and setups over ([Upgrading to a new version](#upgrading-to-a-new-version)). Afterwards, start it with the desktop shortcut.
 For a particular release or folder, download
 `install/install_lite_windows.ps1` and run
-`powershell -ExecutionPolicy Bypass -File install_lite_windows.ps1 -Version v1.0.11 -Dir C:\dmeklr`
+`powershell -ExecutionPolicy Bypass -File install_lite_windows.ps1 -Version v1.0.12 -Dir C:\dmeklr`
 (`-Help` lists the options). By hand, the same steps are:
 
 ```powershell
@@ -217,7 +217,7 @@ then a new PowerShell window).
 With the [GitHub CLI](https://cli.github.com) (`gh`) installed, this
 downloads the latest release's archive for one platform on any system
 (`linux-x86_64` or `windows-x86_64` in place of `macos-arm64` for the
-others; put a tag such as `v1.0.11` after `download` for a particular one):
+others; put a tag such as `v1.0.12` after `download` for a particular one):
 
 ```sh
 gh release download -R whalenlg/dmeklr-lite -p '*macos-arm64*'
@@ -275,7 +275,7 @@ exactly as it was, so you can go back to it.
    folder:
 
    ```sh
-   cd ~          # the folder with dmeklr-lite-v1.0.11-macos-arm64 (or similar) in it
+   cd ~          # the folder with dmeklr-lite-v1.0.12-macos-arm64 (or similar) in it
    ls -d dmeklr-lite-*
    ```
 
@@ -330,7 +330,7 @@ It runs once. To copy from a folder somewhere else, or again, run one of
 these from the **new** version's folder:
 
 ```sh
-node upgrade_lite.mjs --from ~/Downloads/dmeklr-lite-v1.0.11-macos-arm64
+node upgrade_lite.mjs --from ~/Downloads/dmeklr-lite-v1.0.12-macos-arm64
 node upgrade_lite.mjs --again          # the newest older folder beside it, again
 node upgrade_lite.mjs --dry-run        # only say what it would copy
 ```
@@ -339,7 +339,7 @@ A disassembly workbook you edited by hand (`dme/disassemble`,
 `klr/disassemble`) is not copied: the new version makes its workbooks
 again from your images, with its own annotations.
 
-Only the new version needs `upgrade_lite.mjs`, so upgrading from v1.0.11
+Only the new version needs `upgrade_lite.mjs`, so upgrading from v1.0.12
 or older works the same way.
 
 #### The release's regression logs and FSTs (optional)
@@ -436,7 +436,7 @@ Each DME + KLR pair writes in its setup's own folder, named by the setup
 the default 1989 images, `1986` for the 1986 pair, `CarPokes_performance`
 for the CarPokes one, a saved setup's name for its two images (e.g.
 `My_tune` for *My tune*), otherwise
-the two images' names, `<dme>+<klr>`, e.g. `28PIN_DME_PERFORMANCE+89KLR_951`),
+the two images' names, `<dme>+<klr>`, e.g. `28PIN_DME_PERFORMANCE+87KLR_951`),
 so runs on different DME + KLR pairs never overwrite each other's logs. Each
 kind of warning a run prints (a PASS's too), and a WARN or FAIL verdict, also
 adds a TEST row to the live page's SNAPSHOTS list
@@ -456,7 +456,8 @@ developer-install options are greyed out: the package has only the Verilator
 simulators. While it runs, a bar for each test shows its simulated time
 against its length, with its PASS / WARN / FAIL when it is checked, and bars
 for each group and the full run (simulated seconds done of the total, with
-the time left estimated from the rate so far). The run goes on when the panel
+the time left estimated from each simulator's speed so far, or the last
+run's speed until this one has run long enough to measure). The run goes on when the panel
 is closed (the button shows its %) and stops with **STOP RUN** or when the
 bridge stops.
 
@@ -468,6 +469,26 @@ line) and a test's own **✕ CANCEL** (on its line while it waits; press it
 again to confirm) stop tests that haven't started from ever starting; a
 cancelled test isn't in the verdicts. A test already running ends as it
 would have.
+
+**At most 75% of the cores.** A run never starts more tests at once on a
+machine than 75% of its cores (rounded down, at least 1), here and on each
+regression host, so the machine stays usable. A count asked for above that
+is cut to it, and the run's output says so. `DMEKLR_CORE_PCT` (1-100) in the
+bridge's environment sets another share.
+
+The panel's **MANUAL ↗** and **TUTORIAL VIDEOS ↗** buttons open this manual
+and the tutorial videos page in a new tab.
+
+**Pausing a run (to update the software part way).** **PAUSE** on the run
+line starts no more tests; the ones running end as they would, and then the
+run stops with the rest of its tests waiting (the line says *pausing*, then
+*paused*). **KEEP GOING** while it is still pausing takes the pause back. A
+paused run is kept on disk, so you can update the package (or `git pull`)
+and restart the bridge: the panel then shows the paused run with **RESUME**,
+which runs only the tests that hadn't been checked, with the same options and
+thread counts, and keeps the earlier verdicts; **DISCARD** forgets it (a new
+**START** does too). If the bridge is stopped while a run is going, that run
+can be resumed the same way; the tests it was running then run again.
 
 **Regression hosts.** Other machines on the same LAN can take some of the
 tests. On each one, unpack the same lite package (or a developer install of
@@ -511,9 +532,26 @@ disassembly workbook describes the picked image. After updating to a version
 that sends images this way, restart each host's bridge: until it is
 restarted the host shows ✗ *its bridge is out of date* and takes no tests.
 
-Each `.dash.log` starts with the ROM images the run used (`DME: [ROM] <file>
-sha=<hash>`). The dashboard shows them in the header and uses them to fetch
-the right map graphs.
+Every log, the full `.log` and the `.dash.log`, starts with a header line
+saying what made it:
+
+    LOG: [HEADER] format=2 version=v1.0.12 commit=<hash> sim=verilator dme=<rom> klr=<rom>
+
+`format` is the log format (the shape of the lines the tools read), then the
+software version and git commit that ran the test, the simulator (Verilator
+or iverilog) and the ROM images. In a `.dash.log` the ROM images follow with
+their content hash (`DME: [ROM] <file> sha=<hash>`). The dashboard shows the
+software and simulator in the header beside the ROMs, and uses the ROM lines
+to fetch the right map graphs.
+
+A log in an older format, or one from before the header (format 1), loads
+with a ⚠ **OLD LOG FORMAT** note in the header; `validate_dash_log.py`,
+`check_capture_log.py` and `compare_sim_logs.py` warn the same way. The
+bridge brings the logs in `$DMEKLR_TMP/dme_klr` up to date when it starts:
+a log from before the header gets one, with `version=unknown` (the log
+never said) and `upgraded=<the version that added it>`. To do it by hand, or
+for logs elsewhere: `python3 dme_klr/log_format.py upgrade [<log or
+folder> ...]` (`--dry-run` lists what it would change).
 
 ---
 
@@ -524,7 +562,8 @@ the right map graphs.
 * **Header.** The file name, the ROM images the log names, the count of
   STATUS and PHASE records, the **LIVE** button (connect to or leave the
   simulator), **RUN REGRESSIONS ▸** (run the regression tests, section 2),
-  **LOAD LOG** and **MANUAL ↗**, which opens this manual in
+  **LOAD LOG**, **MANUAL ↗**, which opens this manual in a new tab, and
+  **TUTORIAL VIDEOS ↗**, which opens the tutorial videos page in
   a new tab.
 * **Tab rows.** Row 1 holds the DME tabs, row 2 the KLR tabs, and row 3 holds
   **TIMELINE** (DME and KLR together). Each CPU's row starts with OVERVIEW,
@@ -543,7 +582,7 @@ the right map graphs.
 
 | Tab | Shows |
 |---|---|
-| **DME OVERVIEW** | Tiles for engine speed, fuel pulse, dwell, lambda correction, accel enrichment, AFM, TPS state, coolant, air temp, battery, load index, ISV step, estimated AFR, ICV PWM and the overload timer, each with the run's min and max. Below them are all the key registers, among them the FQS and altitude plug ADC inputs, and the control flags, starting with CAT_INSTALLED (the T0 pin) (hover a flag for its description) |
+| **DME OVERVIEW** | Tiles for engine speed, fuel pulse, dwell, lambda correction, accel enrichment, AFM, TPS state, coolant, air temp, battery, load index, ISV step, estimated AFR, ICV PWM and the overload timer, each with the run's min and max. Below them are all the key registers, among them the FQS and altitude plug ADC inputs, and the control flags, starting with CODE_PLUG (the T0 pin, the region code plug) (hover a flag for its description, which names the region) |
 | **DME PORTS** | P1, P2 and P3 pin by pin. The three boxes line up at the top, each headed by the port's hex and binary value (a dimmed `0x--` when the log has no port values; hover a cut-off heading for its full text). Only some snapshots carry the port bytes, so between them the last values are held instead of blinking to `?` |
 | **DME IRAM** | All 128 bytes of internal RAM, colour-coded by group, with sub-tabs (ADC, fuel/load, ignition, lambda, flags, RPM/crank, enrich/ISV). Hover a byte for its name and meaning. On **ENRICH/ISV** the ISV's high/low byte pairs are one 16-bit row each (hex, decimal and both bytes in binary): ISV on-time `41h:42h`, ISV off-time `45h:44h` and the ISV integral `7Eh:7Dh` |
 | **DME CHARTS** | RPM, load index, AFM, TPS, injector pulse, lambda correction, ignition advance and its target, ISV, ICV duty, dwell, coolant, FQS and the overload timer against time |
@@ -601,6 +640,26 @@ a log in any of three ways; each one loads it straight away:
 * **Drag and drop** a `.dash.log` onto the dialog.
 
 ![Load log dialog](manual/load-log-modal.png)
+
+#### Comparing two logs
+
+![COMPARE LOGS: an iverilog and a Verilator run of warm_idle_5s](manual/compare-logs.png)
+
+**COMPARE LOGS** in the **LOAD LOG** window opens a window over it with two
+lists of the regression logs, **A** and **B**, each with its own **filter**
+box. Click a column heading (**Test**, **Simulator**, **ROM**, **Modified**)
+to sort by it, and click it again to reverse. Pick a log in each list
+(picking one also picks the same test's log from the other simulator on the
+other side, when there is one) and press **COMPARE**: the bridge runs `compare_sim_logs.py` on the two (A as its
+iverilog side, B as its Verilator side) and the window shows its verdict
+(**MATCH**, **NEAR-MATCH**, **NOTE**, **DIFF** or **ERROR**) and issues, then
+a chart for each `[STATUS]` / `[DS]` field over time. A tab per CPU says how
+many of its fields differ; **A AND B** plots both logs' values and **B − A**
+their difference, with the rows where the difference counts shaded.
+**Only fields that differ** (ticked to start with) hides the rest. The
+charts share one time axis and one hover line, and **filter fields** narrows
+them. **SWAP A ⇄ B** swaps the two, **OPEN A** / **OPEN B** opens that log on
+the dashboard, and **CLOSE ✕** (or **Esc**) goes back to **LOAD LOG**.
 
 Only `.dash.log` files load from disk. The file dialog can filter only on the
 last extension, so it shows every `.log`; any other file you pick or drop is
@@ -669,6 +728,12 @@ running you see **● OFFLINE** and a red note telling you how to start it.
 
 > **Note:** Page load errors have been observed in this version. Reloading
 > the page resolves the issue and updates to the current running state.
+
+A browser keeps at most 6 connections open to the bridge, and each
+dashboard tab or window (the main page and every ↗ window) holds one. With
+too many open, a tab's **RUN** or **PAUSE** waits for a connection that never
+frees. After 4 s without an answer the page says so: close the other
+dashboard tabs and windows, then reload.
 
 ![Live mode main page](manual/live-main.png)
 
@@ -747,40 +812,56 @@ comes out of the torque balance.
 | Input | Drives | Notes |
 |---|---|---|
 | THROTTLE (TPS) | Throttle command | 0x28 idle, 0x72 ≈ 3000 rpm, 0xD8 ≈ 6400 rpm |
-| RPM | Engine speed | **auto** = torque-balance model. Untick to pin a value. Held at 840 until the firmware reports EngineSync |
+| RPM | Engine speed | **auto** = torque-balance model. Untick to pin a value. At start (and after **↺ RESTART**) the engine turns from 0 rpm and ramps to 840 over the first 1 s of sim time, even with RPM pinned, so the DME sees a real cranking speed; then it holds 840 until the firmware reports EngineSync |
 | AFM (ch0) | DME ADC ch0 | **auto** follows the throttle |
 | BOOST MAP (KLR ch4) | KLR MAP ADC | **auto** = MAP model. Pinned values are capped at 0xF5 (≈ +16 psi) because the KLR adds 10 and anything higher wraps to vacuum |
 | FQS (ch7) | Fuel-quality switch position 0-7 | Also scales the model's fuel energy, as the FQS tests do |
-| COOLANT, AIR TEMP, BATTERY, ALTITUDE | DME ADC ch3, ch2, ch1, ch4 | Raw bytes. The hints give the common values |
+| COOLANT, AIR TEMP, BATTERY | DME ADC ch3, ch2, ch1 | Raw bytes. COOLANT and AIR TEMP also show the °C the DME reads from the byte, and run cold on the left, hot on the right (the NTC's byte rises as it gets colder, so the byte falls left to right). The hints give the common values |
 | AC (T1) | AC compressor load | The ISV should catch it |
-| CAT (T0) | Catalytic converter fitted / not fitted | The firmware reads T0 as its has-cat flag (0 = fitted, the default). It picks the lambda step maps and, with variant_map_select, the non-cat ignition maps; no RAM byte holds it, so watch it on the code pane (P3.4 beside a `JB T0` / `MOV C,T0` row). Kept across a RESTART |
+| REGION (ch4 + T0) | **US / Japan** or **RoW**, each with a checkbox | Sets the altitude / region plug byte (DME ADC ch4) and the code plug (T0 / P3.4) together. **US / Japan**: ch4 0xF8, the altitude switch open; tick **CA/Japan** to close the code plug (T0 = 1) and **above 1000 m** to close the altitude switch (ch4 0x00). **RoW**: the 1.8k RoW plug, ch4 0x99; tick **Switzerland/Sweden** to close the code plug. The line under it gives ch4, T0, the flag bits, lambda on or off and the map set. See [Region and altitude settings](#region-and-altitude-settings). The code plug is kept across a RESTART |
 | O2 SENSOR | DME P1.6/P1.7 (the O2 comparator outputs) | **auto** follows the model's mixture. LEAN, CROSS and RICH pin the sensor there |
 | KNOCK (KLR) | KLR knock sensor | **×N REVS** injects knock on the next N crank revolutions (the `TEST_KNOCK_PULSE` drop, 32 teeth after TDC), counting down as it goes. **CONTINUOUS** keeps knocking until **STOP**. The engine has to be turning |
 
 A slider sends its value when you let go. Ticking **auto** hands the input
 back to the model.
 
-#### Region, altitude and CAT settings
+#### <a id="region-and-altitude-settings"></a>Region and altitude settings
 
-The ALTITUDE byte (DME ADC ch4) carries both the altitude and the region
-coding plug, and the CAT input (T0 / P3.4) picks the catalytic converter
-setting. Together they set three flag bits and choose the maps. Set ALTITUDE
-to one of the values below and CAT to fitted (0) or not fitted (1):
+The REGION control sets two inputs. DME ADC ch4 is the altitude switch, or in
+its place the 1.8k RoW region plug, on a 1k pull-up to 5V. The ROM looks it
+up in the table at 1296h (0x1BD0) and writes two flag bits: 25h.7 (high
+altitude) and 25h.6 (REGION_CODE). 20h.7 (LAMBDA_ENABLE) is the inverse of
+25h.6 (0x1BE7).
 
-| Region and altitude | ALTITUDE (ch4, 14h) | LAMBDA_ENABLE (20h.7) | High altitude (25h.7) | REGION_CODE (25h.6) | Maps, CAT fitted (T0 = 0) | Maps, no CAT (T0 = 1) |
-|---|---|---|---|---|---|---|
-| US, below 1000 m | 0xF8 (248) | 1 | 0 | 0 | base | base |
-| US, above 1000 m | 0x00 (0) | 1 | 1 | 0 | base | base |
-| RoW, below 1000 m | 0x99 (153) | 0 | 0 | 1 | noncat | var3 |
-| RoW, above 1000 m | 0x56 (86) | 0 | 1 | 1 | noncat | var3 |
+| ch4 (14h) | Volts | Hardware | High altitude (25h.7) | REGION_CODE (25h.6) | LAMBDA_ENABLE (20h.7) |
+|---|---|---|---|---|---|
+| 0x00 to 0x2D (0x00) | 0 to 0.88 V | US altitude switch closed, above about 1000 m | 1 | 0 | 1 |
+| 0x2E to 0x7F | 0.90 to 2.49 V | (no real car: RoW and high altitude) | 1 | 1 | 0 |
+| 0x80 to 0xC7 (0x99) | 2.51 to 3.90 V | RoW region plug, 1.8k (about 3.2 V) | 0 | 1 | 0 |
+| 0xC8 to 0xFF (0xF8) | 3.92 to 5.0 V | US altitude switch open | 0 | 0 | 1 |
 
-The flag bits are the same whatever the CAT setting; CAT changes only which
-maps a RoW car uses. A US car always runs closed-loop lambda (20h.7 = 1) on
-the base maps. The RoW plug sets REGION_CODE, which turns closed-loop lambda
-off. The 1986 DME image has no LAMBDA_ENABLE bit: its closed-loop code tests
-REGION_CODE (25h.6) directly, and 20h.7 stays 0 for every region, so on that
-image the 20h.7 column does not apply. The regression tests `idle_region_row` and `idle_region_row_high_alt`
-(Appendix A) run the two RoW rows.
+The plug replaces the altitude switch, so a RoW car never reads high
+altitude. The code plug (T0 / P3.4) then splits each region in two.
+It is not a catalytic converter switch: closed-loop lambda follows 25h.6
+alone, so a California/Japan car runs its O2 sensor just as a US car does.
+
+| Region (REGION control) | ch4 | 25h.6 | Code plug (T0) | Lambda | Maps |
+|---|---|---|---|---|---|
+| US (**US / Japan**) | 0xF8 (0x00 at altitude) | 0 | 0 (open) | closed loop | base; lambda steps 62/63/64 (0x1D15) |
+| California/Japan (**US / Japan**, **CA/Japan** ticked) | 0xF8 (0x00 at altitude) | 0 | 1 (closed) | closed loop | base; lambda steps 65/66/67 (only 67 differs from 64) |
+| RoW (**RoW**) | 0x99 | 1 | 0 (open) | off | +1 (variant_map_select, 0x1FF2) |
+| Switzerland/Sweden (**RoW**, **Switzerland/Sweden** ticked) | 0x99 | 1 | 1 (closed) | off | +3 |
+
+The +1 / +3 map sets cover idle, WOT and part-throttle timing, warmup and
+acceleration enrichment, WOT and part-throttle fuel and the ISV target load.
+The +2 maps are the cold-start maps, picked by 25h.4 / 25h.5 (set below
+15 °C at cranking, only when lambda is on); in the 89, 88S and Performance
+images T0 plays no part in that. The 1986 DME image differs: it has no
+LAMBDA_ENABLE bit (its closed-loop code tests REGION_CODE directly, so the
+20h.7 column does not apply), its variant_map_select adds 2×T0 + REGION_CODE
+for every region, and T0 alone picks lambda maps 62-64 or 65-67. The
+regression tests `idle_region_ca`, `idle_region_row` and `idle_region_ch`
+(Appendix A) run the three regions other than US.
 
 **SIM WARNINGS**: any `[WARN]`, `WARNING` or `ERROR` line from the model,
 newest first. A 📷 beside a warning means a snapshot was saved there. Click it
@@ -868,8 +949,9 @@ instruction trace for that CPU.
 | *N* + **STEP DME** / **STEP KLR** | Run until this CPU has executed *N* instructions, then pause the whole simulation. Both CPUs share one simulated clock, so the other CPU only advances over that same short interval (a few instructions at most) and stops at the same moment |
 | *ms* + **RUN TO** (or Enter) | Run until that simulated time, then pause |
 
-The window title also shows the state and time, so you can tell where the
-sim is from any window.
+The engine speed at that moment shows under the sim time. The window title
+also shows the state and time, so you can tell where the sim is from any
+window.
 
 ### The listing
 
@@ -1660,7 +1742,7 @@ the same speed; the machine they were measured on has only 4.
 | `cl_ramp_to_6000` | 40 s | 28 min | Throttle opens to settle near 6000 rpm |
 | `cl_ramp_to_6000_BOOST` | 40 s | 28 min | The 6000 rpm ramp with a faster throttle opening |
 | `cl_ramp_to_redline` | 15 s | 10 min | Throttle to redline, to see the rev limiter |
-| `cl_condition_cycle` | 73 s | 50 min | Ramp to 3000 rpm, then six 7 s phases, one at a time: cold air, cold coolant, high altitude, no cat, AC on, low battery |
+| `cl_condition_cycle` | 73 s | 50 min | Ramp to 3000 rpm, then six 7 s phases, one at a time: cold air, cold coolant, high altitude, code plug closed (California/Japan), AC on, low battery |
 | `cl_condition_cycle_idle` | 47 s | 33 min | The same six phases at idle |
 | `cl_ac_halfway` | 20 s | 14 min | Warm closed-loop idle with the AC switched on halfway through |
 | `cl_idle_controlled_by_isv` | 45 s | 31 min | As `cl_ac_halfway`, but with the idle valve's bypass air modelled so the firmware's idle control has to bring RPM back |
@@ -1684,23 +1766,23 @@ the same speed; the machine they were measured on has only 4.
 | `isv_cold_idle` | 60 s | 39 min | Idle valve opening and closing during a cold idle |
 | `isv_load_droop` | 12 s | 8 min | RPM dips to 650 for 0.5 s at 5 s, to see the idle valve respond |
 
-### <a id="tests-region-altitude-and-cat"></a>Region, altitude and cat
+### <a id="tests-region-and-altitude"></a>Region and altitude
 
-The region coding plug and altitude switch (ch4), the cat switch (T0) and DME pin 28 (ch5). The ramp tests run `cl_ramp_to_3000` / `cl_ramp_to_6000` with one setting changed and check the change in fuel and ignition timing against that baseline ramp (cat fitted, US below 1000 m), so run the baseline in the same batch.
+The region (ch4: the altitude switch or the RoW region plug; T0: the code plug) and DME pin 28 (ch5). See [Region and altitude settings](#region-and-altitude-settings) for the four regions. The ramp tests run `cl_ramp_to_3000` / `cl_ramp_to_6000` with one setting changed and check the change in fuel and ignition timing against that baseline ramp (US, below 1000 m), so run the baseline in the same batch.
 
 | Test | Time | Run time | What it checks |
 |---|---|---|---|
-| `idle_region_row` | 5 s | 3 min | Idle with the RoW region coding plug (1.8k): ch4 0x99, ~3.0V, below 1000 m. Sets REGION_CODE (25h.6), which turns closed-loop lambda off (O2 reads lean) |
-| `idle_region_row_high_alt` | 5 s | 3 min | RoW plug above 1000 m: ch4 0x56, ~1.7V. Sets REGION_CODE (25h.6) and the high-altitude flag (25h.7); lambda off as above |
-| `idle_no_cat` | 5 s | 3 min | No catalytic converter (T0 = 1) from the start; both O2 pins held at 0, as a non-cat car has no O2 sensor |
+| `idle_region_ca` | 5 s | 3 min | Idle as California/Japan: the code plug closed (T0 = 1) with the US altitude switch (ch4 0xF8). Lambda stays closed loop and the O2 sensor switches; T0 swaps lambda map 64 for 67 |
+| `idle_region_row` | 5 s | 3 min | Idle with the RoW region plug (1.8k): ch4 0x99, ~3.0V. Sets REGION_CODE (25h.6), which turns closed-loop lambda off (O2 reads lean); the +1 maps |
+| `idle_region_ch` | 5 s | 3 min | Idle as Switzerland/Sweden: the RoW plug (ch4 0x99) and the code plug closed (T0 = 1). Lambda off as RoW; the +3 maps |
 | `pin28_open` | 5 s | 3 min | DME pin 28 (ADC ch5) open (0xE2): alternate idle-valve path |
-| `cl_ramp_to_3000_NO_CAT` | 30 s | 20 min | `cl_ramp_to_3000` with no cat (T0 = 1): both O2 pins held at 0. Fuel and timing checked against `cl_ramp_to_3000` |
-| `cl_ramp_to_3000_ROW` | 30 s | 20 min | `cl_ramp_to_3000` with the RoW region plug (ch4 0x99): lambda off. Fuel and timing checked against `cl_ramp_to_3000` |
-| `cl_ramp_to_3000_ROW_HIGH_ALT` | 30 s | 20 min | `cl_ramp_to_3000`, RoW above 1000 m (ch4 0x56): lambda off, high-altitude fuel scaling, 0.88 air density. Fuel and timing checked against `cl_ramp_to_3000` |
+| `cl_ramp_to_3000_CA` | 30 s | 20 min | `cl_ramp_to_3000` as California/Japan (T0 = 1): closed loop, lambda map 67. Fuel and timing checked against `cl_ramp_to_3000` |
+| `cl_ramp_to_3000_ROW` | 30 s | 20 min | `cl_ramp_to_3000` with the RoW region plug (ch4 0x99): lambda off, the +1 maps. Fuel and timing checked against `cl_ramp_to_3000` |
+| `cl_ramp_to_3000_CH` | 30 s | 20 min | `cl_ramp_to_3000` as Switzerland/Sweden (ch4 0x99, T0 = 1): lambda off, the +3 maps. Fuel and timing checked against `cl_ramp_to_3000` |
 | `cl_ramp_to_3000_PIN28_OPEN` | 30 s | 20 min | `cl_ramp_to_3000` with DME pin 28 open (ch5 0xE2). Fuel and timing checked against `cl_ramp_to_3000` |
-| `cl_ramp_to_6000_NO_CAT` | 40 s | 28 min | As above, on `cl_ramp_to_6000` |
+| `cl_ramp_to_6000_CA` | 40 s | 28 min | As above, on `cl_ramp_to_6000` |
 | `cl_ramp_to_6000_ROW` | 40 s | 28 min | As above, on `cl_ramp_to_6000` |
-| `cl_ramp_to_6000_ROW_HIGH_ALT` | 40 s | 28 min | As above, on `cl_ramp_to_6000` |
+| `cl_ramp_to_6000_CH` | 40 s | 28 min | As above, on `cl_ramp_to_6000` |
 | `cl_ramp_to_6000_PIN28_OPEN` | 40 s | 28 min | As above, on `cl_ramp_to_6000` |
 
 ### <a id="tests-fuel-quality-sweeps"></a>Fuel-quality sweeps
@@ -1884,7 +1966,7 @@ with it. Fault tests stop, short or remove these signals at a set time.
 | **Throttle switch** (ch6) | Closed (0x99, about 3.0 V) when the throttle is at idle; off-idle or full-load levels when it opens. The KLR's full-load line reaches ch6 through the real board's RC filter (about 4.7 ms) |
 | **Battery** (ch1) | Fixed at 0xD8 unless a test lowers or disconnects it |
 | **Air temp / coolant** (ch2 / ch3) | Fixed raw sensor values for the test (warm: coolant 0x31 ≈ 85 °C, air 0x9E ≈ 20 °C); the firmware linearises them |
-| **Altitude** (ch4) | Fixed (0xF8 = US, sea level; the RoW region plug gives 0x99 / 0x56, see `idle_region_row`). At altitude the AFM reads flow × √(air density), as a flap meter does |
+| **Altitude / region plug** (ch4) | Fixed (0xF8 = US, sea level; the RoW region plug gives 0x99, see `idle_region_row`). At altitude the AFM reads flow × √(air density), as a flap meter does |
 | **Pin 28** (ch5) | 0x00: the harness grounds DME pin 28, the low end of the board's 2.2k pull-up (R681). The firmware keeps it in 15h and takes the alternate idle-valve path only when it reads 0x80 or more; the `pin28_open` test models the pin left open (0xE2) |
 | **Fuel quality** (ch7) | Fixed per test (the FQS0 to FQS7 positions) |
 | **O2 sensor** (P1 comparators) | Follows the mixture the firmware actually delivers: injected fuel ÷ load, rich above 1.025. The result passes through 150 ms of exhaust delay and a 30 ms sensor lag between 100 mV (lean) and 850 mV (rich), then the two comparators at 450 and 550 mV. With no injection the exhaust reads lean. This lets the lambda integrator (iram 1Bh) cycle around stoich as on the car |
@@ -2045,7 +2127,8 @@ so the fuel comes from the 2.27 ms: 5.84 cc/s × 2.27 ms ≈ 0.0133 cc
 | Battery (DME ch1, KLR ch1) | 0xD8 | `_BATTERY` |
 | Coolant (ch3) | 0x31, about 85 °C | `WARM_COOLANT_RAW` |
 | Air temperature (ch2) | 0x9E, about 20 °C | `WARM_AIRTEMP_RAW` |
-| Altitude switch (ch4) | 0xF8: US, sea level. RoW: 0x99, or 0x56 at altitude | `_ALTITUDE` |
+| Altitude switch / region plug (ch4) | 0xF8: US, sea level. RoW plug: 0x99 | `_ALTITUDE` |
+| Code plug (T0) | 0: open (US, RoW). `CODE_PLUG` closes it (California/Japan, Switzerland/Sweden) | `CODE_PLUG` |
 | Air density at altitude | 0.88 of sea level (about 1000 m) | `ALT_DENSITY_X1000` |
 | Fuel quality (ch7) | 0x00, position 0 | `_FUEL_QUAL` |
 | Throttle switch at idle (ch6) | 0x99, about 3.0 V | `TPS_IDLE_ADC` |
