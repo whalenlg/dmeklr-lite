@@ -145,7 +145,7 @@ newer: Ubuntu 22.04, Arch, ...) and Windows x86_64. Each is one archive,
 
 The release archives are public, so no GitHub login is needed. Each
 block looks up the latest release by itself (the `V` line); for a particular
-release, set `V` by hand instead (`V=v1.0.12`, say; the
+release, set `V` by hand instead (`V=v1.0.13`, say; the
 [Releases page](https://github.com/whalenlg/dmeklr-lite/releases) lists
 them).
 
@@ -157,9 +157,9 @@ first time, only the last line (from the package folder) is needed.
 
 | Platform | Archive |
 |---|---|
-| macOS (Apple Silicon) | `dmeklr-lite-v1.0.12-macos-arm64.tar.gz` |
-| Linux x86_64 | `dmeklr-lite-v1.0.12-linux-x86_64.tar.gz` |
-| Windows x86_64 | `dmeklr-lite-v1.0.12-windows-x86_64.zip` |
+| macOS (Apple Silicon) | `dmeklr-lite-v1.0.13-macos-arm64.tar.gz` |
+| Linux x86_64 | `dmeklr-lite-v1.0.13-linux-x86_64.tar.gz` |
+| Windows x86_64 | `dmeklr-lite-v1.0.13-windows-x86_64.zip` |
 
 **macOS** (Terminal):
 
@@ -196,7 +196,7 @@ irm https://raw.githubusercontent.com/whalenlg/dmeklr-lite/main/install/install_
 Run the same command again to upgrade to a newer release: stop the running one first (Ctrl+C), and the new version goes in a folder beside the older one and brings your images and setups over ([Upgrading to a new version](#upgrading-to-a-new-version)). Afterwards, start it with the desktop shortcut.
 For a particular release or folder, download
 `install/install_lite_windows.ps1` and run
-`powershell -ExecutionPolicy Bypass -File install_lite_windows.ps1 -Version v1.0.12 -Dir C:\dmeklr`
+`powershell -ExecutionPolicy Bypass -File install_lite_windows.ps1 -Version v1.0.13 -Dir C:\dmeklr`
 (`-Help` lists the options). By hand, the same steps are:
 
 ```powershell
@@ -217,7 +217,7 @@ then a new PowerShell window).
 With the [GitHub CLI](https://cli.github.com) (`gh`) installed, this
 downloads the latest release's archive for one platform on any system
 (`linux-x86_64` or `windows-x86_64` in place of `macos-arm64` for the
-others; put a tag such as `v1.0.12` after `download` for a particular one):
+others; put a tag such as `v1.0.13` after `download` for a particular one):
 
 ```sh
 gh release download -R whalenlg/dmeklr-lite -p '*macos-arm64*'
@@ -275,7 +275,7 @@ exactly as it was, so you can go back to it.
    folder:
 
    ```sh
-   cd ~          # the folder with dmeklr-lite-v1.0.12-macos-arm64 (or similar) in it
+   cd ~          # the folder with dmeklr-lite-v1.0.13-macos-arm64 (or similar) in it
    ls -d dmeklr-lite-*
    ```
 
@@ -330,7 +330,7 @@ It runs once. To copy from a folder somewhere else, or again, run one of
 these from the **new** version's folder:
 
 ```sh
-node upgrade_lite.mjs --from ~/Downloads/dmeklr-lite-v1.0.12-macos-arm64
+node upgrade_lite.mjs --from ~/Downloads/dmeklr-lite-v1.0.13-macos-arm64
 node upgrade_lite.mjs --again          # the newest older folder beside it, again
 node upgrade_lite.mjs --dry-run        # only say what it would copy
 ```
@@ -339,7 +339,7 @@ A disassembly workbook you edited by hand (`dme/disassemble`,
 `klr/disassemble`) is not copied: the new version makes its workbooks
 again from your images, with its own annotations.
 
-Only the new version needs `upgrade_lite.mjs`, so upgrading from v1.0.12
+Only the new version needs `upgrade_lite.mjs`, so upgrading from v1.0.13
 or older works the same way.
 
 #### The release's regression logs and FSTs (optional)
@@ -535,7 +535,7 @@ restarted the host shows ✗ *its bridge is out of date* and takes no tests.
 Every log, the full `.log` and the `.dash.log`, starts with a header line
 saying what made it:
 
-    LOG: [HEADER] format=2 version=v1.0.12 commit=<hash> sim=verilator dme=<rom> klr=<rom>
+    LOG: [HEADER] format=2 version=v1.0.13 commit=<hash> sim=verilator dme=<rom> klr=<rom>
 
 `format` is the log format (the shape of the lines the tools read), then the
 software version and git commit that ran the test, the simulator (Verilator
