@@ -19,7 +19,10 @@ The system knows three standard DME ROM images: from a 1986 951, a 1989
 951, and the Carpokes Performance DME created in 2025. There are also KLR
 images from 1986, 1987 and 1989. You can also create, import, validate and
 debug custom tuned images, and compare their performance with the standard
-images. The lite package ships no ROM images: you supply your own dumps
+images. The 944 NA's DME runs too, on its own without a KLR
+([section 12](#12-the-944-na-no-klr)), and, in early access, the Porsche
+911 Carrera 3.2's and the BMW E30 325i's ([section 13](#13-the-porsche-911-carrera-32-early-access),
+[section 14](#14-the-bmw-e30-325i-early-access)). The lite package ships no ROM images: you supply your own dumps
 (section 10, [Your own ROM images](#your-own-rom-images-lite-package));
 they are shared in the [944 Turbo ROM thread on carpokes](https://carpokes.com/viewtopic.php?t=4424).
 
@@ -108,7 +111,10 @@ Contents
 9. [Charts, Timeline and Maps in detail](#9-charts-timeline-and-maps-in-detail)
 10. [ROM images](#10-rom-images)
 11. [Reference](#11-reference)
-12. [Credits](#12-credits)
+12. [The 944 NA (no KLR)](#12-the-944-na-no-klr)
+13. [The Porsche 911 Carrera 3.2 (early access)](#13-the-porsche-911-carrera-32-early-access)
+14. [The BMW E30 325i (early access)](#14-the-bmw-e30-325i-early-access)
+15. [Credits](#15-credits)
 - [Appendix A. Regression tests](#appendix-a-regression-tests)
 - [Appendix B. How the closed-loop models work](#appendix-b-how-the-closed-loop-models-work)
 - [Appendix C. DME Schematics](#appendix-c-dme-schematics)
@@ -145,7 +151,7 @@ newer: Ubuntu 22.04, Arch, ...) and Windows x86_64. Each is one archive,
 
 The release archives are public, so no GitHub login is needed. Each
 block looks up the latest release by itself (the `V` line); for a particular
-release, set `V` by hand instead (`V=v1.0.13`, say; the
+release, set `V` by hand instead (`V=v1.1.1`, say; the
 [Releases page](https://github.com/whalenlg/dmeklr-lite/releases) lists
 them).
 
@@ -157,9 +163,9 @@ first time, only the last line (from the package folder) is needed.
 
 | Platform | Archive |
 |---|---|
-| macOS (Apple Silicon) | `dmeklr-lite-v1.0.13-macos-arm64.tar.gz` |
-| Linux x86_64 | `dmeklr-lite-v1.0.13-linux-x86_64.tar.gz` |
-| Windows x86_64 | `dmeklr-lite-v1.0.13-windows-x86_64.zip` |
+| macOS (Apple Silicon) | `dmeklr-lite-v1.1.1-macos-arm64.tar.gz` |
+| Linux x86_64 | `dmeklr-lite-v1.1.1-linux-x86_64.tar.gz` |
+| Windows x86_64 | `dmeklr-lite-v1.1.1-windows-x86_64.zip` |
 
 **macOS** (Terminal):
 
@@ -196,7 +202,7 @@ irm https://raw.githubusercontent.com/whalenlg/dmeklr-lite/main/install/install_
 Run the same command again to upgrade to a newer release: stop the running one first (Ctrl+C), and the new version goes in a folder beside the older one and brings your images and setups over ([Upgrading to a new version](#upgrading-to-a-new-version)). Afterwards, start it with the desktop shortcut.
 For a particular release or folder, download
 `install/install_lite_windows.ps1` and run
-`powershell -ExecutionPolicy Bypass -File install_lite_windows.ps1 -Version v1.0.13 -Dir C:\dmeklr`
+`powershell -ExecutionPolicy Bypass -File install_lite_windows.ps1 -Version v1.1.1 -Dir C:\dmeklr`
 (`-Help` lists the options). By hand, the same steps are:
 
 ```powershell
@@ -217,7 +223,7 @@ then a new PowerShell window).
 With the [GitHub CLI](https://cli.github.com) (`gh`) installed, this
 downloads the latest release's archive for one platform on any system
 (`linux-x86_64` or `windows-x86_64` in place of `macos-arm64` for the
-others; put a tag such as `v1.0.13` after `download` for a particular one):
+others; put a tag such as `v1.1.1` after `download` for a particular one):
 
 ```sh
 gh release download -R whalenlg/dmeklr-lite -p '*macos-arm64*'
@@ -275,7 +281,7 @@ exactly as it was, so you can go back to it.
    folder:
 
    ```sh
-   cd ~          # the folder with dmeklr-lite-v1.0.13-macos-arm64 (or similar) in it
+   cd ~          # the folder with dmeklr-lite-v1.1.1-macos-arm64 (or similar) in it
    ls -d dmeklr-lite-*
    ```
 
@@ -330,7 +336,7 @@ It runs once. To copy from a folder somewhere else, or again, run one of
 these from the **new** version's folder:
 
 ```sh
-node upgrade_lite.mjs --from ~/Downloads/dmeklr-lite-v1.0.13-macos-arm64
+node upgrade_lite.mjs --from ~/Downloads/dmeklr-lite-v1.1.1-macos-arm64
 node upgrade_lite.mjs --again          # the newest older folder beside it, again
 node upgrade_lite.mjs --dry-run        # only say what it would copy
 ```
@@ -339,7 +345,7 @@ A disassembly workbook you edited by hand (`dme/disassemble`,
 `klr/disassemble`) is not copied: the new version makes its workbooks
 again from your images, with its own annotations.
 
-Only the new version needs `upgrade_lite.mjs`, so upgrading from v1.0.13
+Only the new version needs `upgrade_lite.mjs`, so upgrading from v1.1.1
 or older works the same way.
 
 #### The release's regression logs and FSTs (optional)
@@ -393,6 +399,23 @@ folder so the unsigned simulator can run.
 
 Snapshots and the map-graph cache go to `data/` in the package folder
 (`DMEKLR_TMP` moves them). The package's `README.txt` has the same steps.
+
+**The other cars.** The 944 NA, the BMW E30 325i and the 911 Carrera 3.2
+each have their own simulator in the package. Put the car's DME image in
+`bin_images/dme` under the name below, start its bridge in a second
+terminal, and open its page:
+
+| Car | DME image in `bin_images/dme` | Start (Windows: `run_lite.cmd ...`) | Open |
+|---|---|---|---|
+| 944 NA | `944NA_DME_28pin.bin` (or `.mem`; from [Rogue Tuning](https://roguetuning.com/diy_free_944_tuning_tools)) | `./run_lite.sh --variant na` | **http://127.0.0.1:8944/?live** |
+| BMW E30 325i (early access) | `BMW_E30_325i_081.bin` (the US car: `BMW_E30_325i_073`, from [ecuconnections](https://www.ecuconnections.com/forum/viewtopic.php?t=25547); the 081 is TunerPro's [`BMW_E30_081.bin`](https://www.tunerpro.net/download/bins/BMW/), renamed) | `./run_lite.sh --variant e30` | **http://127.0.0.1:8325/?live** |
+| 911 Carrera 3.2 (early access) | `911_87USA_082.bin` (the 24-pin chip: `911_84USA_24pin`) | `./run_lite.sh --variant 911` | **http://127.0.0.1:8911/?live** |
+
+These images are known by their names, not their contents, so use these
+names. Each car runs beside the 951 and the others, with its own page,
+snapshots and captures. Sections [12](#12-the-944-na-no-klr),
+[13](#13-the-porsche-911-carrera-32-early-access) and
+[14](#14-the-bmw-e30-325i-early-access) cover each one.
 
 ---
 
@@ -535,7 +558,7 @@ restarted the host shows ✗ *its bridge is out of date* and takes no tests.
 Every log, the full `.log` and the `.dash.log`, starts with a header line
 saying what made it:
 
-    LOG: [HEADER] format=2 version=v1.0.13 commit=<hash> sim=verilator dme=<rom> klr=<rom>
+    LOG: [HEADER] format=2 version=v1.1.1 commit=<hash> sim=verilator dme=<rom> klr=<rom>
 
 `format` is the log format (the shape of the lines the tools read), then the
 software version and git commit that ran the test, the simulator (Verilator
@@ -1466,6 +1489,11 @@ Porsche and the tuners who made it. Supply your own:
    Any other image runs too, with a listing decoded from its bytes.
 4. The simulator starts on `89DME_951pin.mem` and `89KLR_951.mem` when you
    have them, else on another image in the folder.
+5. The 944 NA's, the E30's and the 911's DME images aren't recognized by
+   their contents: put them in `bin_images/dme` under their own names
+   (`944NA_DME_28pin`, `BMW_E30_325i_081` / `_073`, `911_87USA_082` /
+   `911_84USA_24pin`, as `.bin` or `.mem`), which each car's simulator
+   starts on ([Starting it](#starting-it)).
 
 **The 1986 DME.** Its EPROM is a 4 KB 24-pin 2732, which holds the upper
 half of the 8 KB image the simulator loads; `28PIN_86DME.mem` is the first
@@ -1478,6 +1506,18 @@ by the start scripts, by **LOAD .mem** and by `rom2mem.py`:
 ```sh
 python3 bin_images/rom2mem.py 86_chip.bin bin_images/dme/28PIN_86DME.mem --cpu dme --lower bin_images/dme/89DME_951pin.bin
 ```
+
+**Other Porsche and BMW ROM images.** These sites have other images.
+
+> **Not verified.** This project hasn't checked these sites or their images;
+> they are listed for information only. Check an image before you rely on it.
+
+* Free: [TunerPro Porsche bins](https://www.tunerpro.net/download/bins/Porsche/),
+  [TunerPro forum thread](https://tunerpro.net/forum/viewtopic.php?t=5824),
+  [TunerPro BMW bins](https://www.tunerpro.net/download/bins/BMW/),
+  [ecuconnections forum](https://www.ecuconnections.com/forum/viewforum.php?f=7)
+* Commercial: [ecubin.com](https://www.ecubin.com/),
+  [Protomotive OEM binaries](https://www.protomotive.com/wp422/product-category/diy/oem_binaries_for_diy_tuning/)
 
 To install images from anywhere (Windows: `py` for `python3`):
 
@@ -1599,7 +1639,7 @@ with the code.
 |---|---|
 | `?log=<url>` | Fetch and open that log |
 | `?live` | Connect to the bridge at `http://127.0.0.1:8951` |
-| `?live=<url>` | Connect to a bridge elsewhere |
+| `?live=<url>` | Connect to a bridge elsewhere, e.g. `?live=http://127.0.0.1:8944` for the 944 NA's bridge (8911 the 911's, 8325 the E30's) |
 
 ### Simulator commands
 
@@ -1629,12 +1669,15 @@ per line:
 
 ### Bridge options
 
-`./run_lite.sh` passes its options to the bridge: `[--port 8951] [--sim obj/dme_klr_live] [--snapdir <dir>]
+`./run_lite.sh` passes its options to the bridge: `[--variant 951|na|e30|911] [--port 8951] [--sim obj/dme_klr_live] [--snapdir <dir>]
 [--dme-asm <dir>] [--klr-asm <dir>] [--mapcache <dir>] [--allow-origin
 <origin>] [--listen <address> --token <secret>]`. `--dme-asm` / `--klr-asm` pin a listing instead of following the
 ROM. `--listen <address> --token <secret>` lets other machines on the LAN use this
 one as a regression host (see RUN REGRESSIONS); without them the bridge
-answers this machine only.
+answers this machine only. `--variant na` runs the 944 NA instead of the
+951, on port 8944 unless `--port` says otherwise
+([section 12](#12-the-944-na-no-klr)); `--variant 911` (port 8911) and
+`--variant e30` (port 8325) run the early-access cars (sections 13 and 14).
 
 ### Troubleshooting
 
@@ -1651,7 +1694,468 @@ answers this machine only.
 
 ---
 
-## 12. Credits
+## 12. The 944 NA (no KLR)
+
+The debugger also runs the **944 NA** DME: the same Motronic DME model with
+the KLR taken out and the DME's own pins wired the way the 944 NA uses them.
+It is a second simulator with its own bridge, on port **8944** instead of
+8951, so the 951 and the NA can run side by side, each in its own browser
+window. Almost everything in this manual works the same on the NA: log
+review, the code debugger, snapshots, capture, the maps and the timeline.
+This section covers what is different.
+
+![The 944 NA live page at full throttle](manual/na-live-main.png)
+
+### Starting the NA
+
+**Lite package.** The NA needs the NA's DME dump in `bin_images/dme` as
+`944NA_DME_28pin.bin` (or `.mem`). The image in this project came from
+Rogue Tuning's [free 944 tuning tools](https://roguetuning.com/diy_free_944_tuning_tools) page. In a second terminal,
+from the package folder:
+
+```sh
+./run_lite.sh --variant na      # Windows: run_lite.cmd --variant na
+```
+
+Then open **http://127.0.0.1:8944/?live** in its own browser window. The 951
+can keep running on 8951 in the first terminal; the two are independent.
+
+**Developer install.** From `dme_klr/live`:
+
+```sh
+./build_live.sh --na             # builds obj/na/dme_na_live
+node bridge.mjs --variant na     # the NA alone, http://127.0.0.1:8944/?live
+./run_all_dme_models.sh          # or every car: 951 8951, NA 8944, E30 8325, 911 8911
+```
+
+`run_all_dme_models.sh` (`--cars 951,na` for just these two; `run_both.sh`
+is the old name for that) builds a simulator that is missing (`--build`
+rebuilds them), starts the bridges and stops them all on **Ctrl+C**. Any
+other option goes to every bridge, for example `--listen 0.0.0.0 --token
+<secret>` to make this machine a regression host for every car.
+
+**The hosted page.** https://whalenlg.github.io/dme-dashboard/ reaches the
+NA bridge with `?live=http://127.0.0.1:8944`
+(`https://whalenlg.github.io/dme-dashboard/?live=http://127.0.0.1:8944`).
+Plain `?live` or the **LIVE** button connects to the 951's port, 8951.
+
+**Telling them apart.** The bridge tells the page which car it runs. On the
+NA the header reads **PORSCHE 944 NA DME — SIMULATION DEBUG CONSOLE**, with
+*PORSCHE 944 NA (NO KLR)* under it. A log loads the same way: a log with
+`NA:` lines and no `KLR:` lines is shown as an NA log.
+
+Each bridge keeps its own snapshots, captures and logs. The NA's go under
+`$DMEKLR_TMP/dme_na` (in the lite package, `data/dme_na`), so a 951 snapshot
+never shows in the NA's list, and the other way round.
+
+### Choosing a setup
+
+Every saved setup is tagged with the car it is for: **951** (a DME + KLR
+pair) or **944 NA** (a DME image alone). Each bridge lists, loads, saves and
+deletes only its own car's setups, so the **SETUP** picker on the NA page
+shows only NA setups, and the 951 page only 951 setups. Setups saved before
+the tag existed are 951 setups.
+
+![A new 944 NA setup: a name and a DME image](manual/na-new-setup.png)
+
+On the NA, **＋ NEW** asks for a name and a DME image only. There is no KLR
+picker in the ROM IMAGES row or in the setup form, and no DME + KLR pairs. A
+name belongs to one car: saving an NA setup under the name of a 951 setup is
+refused (*"<name> is a 951 setup"*), and the same the other way round. The
+NA starts on `944NA_DME_28pin.mem`, and its listing comes from
+`disassemble944na.xlsx`, the NA image's own workbook.
+
+### What the NA leaves out
+
+The NA has no KLR, no turbo and no knock sensor, so the page leaves out
+everything that comes from them:
+
+| On the 951 | On the NA |
+|---|---|
+| KLR tab row (KLR OVERVIEW, KLR CODE, KLR CHARTS, KLR MAPS, ...) | Not shown. Only the DME tabs and TIMELINE |
+| KLR image in ROM IMAGES, setups and RUN REGRESSIONS | Not shown |
+| **BOOST MAP** and **KNOCK** inputs | Not shown. The other inputs (throttle, RPM, AFM, FQS, temperatures, battery, altitude, region, AC, O2, cat) are the same |
+| **BOOST** and **KLR IGN PULSE** live stats | Not shown |
+| DME spark (pin 31, the KLR trigger) | **SPARK DWELL (PIN 1)**: see below |
+| **OVERLOAD TIMER** (58h, the overboost fuel cut) in the live stats, DME OVERVIEW and DME CHARTS | Not shown. The NA has no overboost, and the timer read LOCKOUT at idle while fuel wasn't cut |
+| TIMELINE: KLR PHASE markers, the KLR panel and KLR picks | Not shown. Your saved KLR picks stay for the 951 |
+| Boost, knock and KLR regression tests | Not run (see [Regression tests on the NA](#regression-tests-on-the-na)) |
+
+The engine model is the 951's with the NA's parts: 229 cc/min injectors
+instead of 384, a 130-tooth flywheel instead of 132, and the NA's own AFM
+curve, taken from the loaded image's AFM tables. The friction and the torque
+per unit of fuel are still the 951's.
+
+### Spark on pin 1
+
+On the 951 the DME sends its spark command to the KLR, which retards it for
+knock and drives the coil. On the NA the DME drives the coil itself:
+
+| DME pin | 951 | 944 NA |
+|---|---|---|
+| 1 | Coil final stage, driven by the KLR's retarded spark | Coil final stage, driven by the DME's own spark command (**P1.1**): the coil is on while P1.1 is low and fires on its rising edge. No knock retard |
+| 3 | Full load from the KLR | Full-load contact of the throttle switch (see below) |
+| 31 | Trigger to the KLR (**P1.5**) | Not connected: P1.5 drives nothing |
+| 32 | KLR spark back to the DME | Not connected |
+
+![DME PORTS on the NA: P1.1 SPARK/TACH, P1.5 not connected](manual/na-dme-ports.png)
+
+**DME PORTS** names P1.1 **SPARK/TACH** and P1.5 **NC (pin 31)**. The live
+stat **SPARK DWELL (PIN 1)** is the time the coil is on before each spark,
+measured on P1.1: about 5 ms at warm idle, falling to about 3.4 ms near
+5000 rpm. On the TIMELINE the ignition chart shows each spark's dwell on
+pin 1. Logs carry one line per spark:
+
+    NA: [SPARK] <ms>,<A|B>,<deg BTDC>,<dwell us>,<iram 31h><iram 57h>
+
+### The full-load switch (pin 3)
+
+On the 951 the KLR tells the DME when the engine is at full load, on pin 3.
+The NA has a full-load contact on its throttle switch wired to the same pin.
+In the simulator it closes when the throttle is at **D0h** or more (the
+**THROTTLE (TPS)** slider, or `set tps 0xD0`). D0h is a placeholder until it
+is measured on a car (`NA_WOT_SWITCH_POS`, developer install). Two NA-only
+regression tests break this wire (below).
+
+### The load index (49h)
+
+**LOAD (49h)** in the live stats, DME OVERVIEW and DME CHARTS is the load
+the fuel and ignition maps are looked up with (the *map row*). Both the 951
+and the NA compute it the same way in the DME; on the 951 the KLR only sends
+the full-load flag, it never computes load. Once the engine has started
+(code from 03A7h to 03FFh):
+
+1. Air per revolution: the AFM reading (10h) is turned into flow with the
+   AFM tables at 10F4h, 10FCh and 1104h, and divided by the engine speed
+   (37h).
+2. Clamp: the result is held between the limits at 1173h and 1174h. The
+   full-load clamp at 1173h is **C0h** on the NA and DCh on the 951.
+3. Smoothing: map 27 sets how fast it follows, and a low-pass filter keeps
+   the result in **46:47** (*Load 46:47* in DME OVERVIEW).
+4. Scaling: `storeloadval` (03FFh) stores the high byte of 46:47 × A4h × 16
+   in **49h**. That is about 46:47 ÷ 25.
+
+While cranking (below the idle start speed) the steps above are skipped:
+49h and 46:47 get a start value from the image's tables instead (0381h to
+03A5h).
+
+As an example from the NA live sim, at warm idle 46:47
+was 050Ah (1290) and 49h 33h (51); at full throttle 49h rose to C0h, then
+fell as the rpm rose and the air per revolution dropped.
+
+![DME OVERVIEW on the NA at warm idle: LOAD (49h) and Load 46:47](manual/na-dme-overview.png)
+
+![DME CHARTS on the NA: idle, then full throttle from about 11 s](manual/na-dme-charts-wot.png)
+
+The NA image's tables differ from the 951's in these places:
+
+| | 951 | 944 NA |
+|---|---|---|
+| AFM flow per 32 ADC counts (10F4h, 10FCh, 1104h) | ×1.837 | ×1.79 |
+| Full-load clamp (1173h) | DCh | C0h |
+| Fuel per load at neutral lambda (warm idle) | 1.025 | about 1.25 |
+| Injectors | 384 cc/min | 229 cc/min |
+| Flywheel teeth | 132 | 130 |
+
+Map 68 (44h) is gone on the NA, so the 28 maps after 16E0h sit 26 bytes
+lower than on the 951. The NA image's workbook names them by map, so the
+MAPS tabs and the listing use the 951's names.
+
+### Regression tests on the NA
+
+> RUN REGRESSIONS on the NA needs the **developer install**. The lite
+> package runs the NA live and opens NA logs, but its regression runner is
+> the 951's: on the NA bridge, **START RUN** answers *RUN REGRESSIONS for
+> the 944 NA needs a developer install (run_all.sh)*.
+
+![944 NA RUN REGRESSIONS](manual/na-run-regressions-options.png)
+
+**RUN REGRESSIONS ▸** on the NA page opens **944 NA RUN REGRESSIONS**. It
+runs `dme_klr/run_all.sh --variant na`. The panel is the 951's
+([Making logs to review](#making-logs-to-review)) with these differences:
+
+* **ROM IMAGES** has the DME image only (`944NA_DME_28pin.mem` by default),
+  and no ROM pairs. The setup picker lists the NA setups.
+* The logs go in the image's folder under `dme_na`, for example
+  `tmp/dme_na/944NA_DME_28pin`, not under `dme_klr`.
+* The time estimate uses each simulator's speed on this machine's last NA
+  runs. The NA simulates several times faster than the 951, so a full
+  Verilator run takes minutes, not hours, once the panel has a run to go by.
+* **86 tests** instead of 111. The NA leaves out every KLR fault test, the
+  knock and boost tests, the KLR TPS tests (`tps_open_circuit`,
+  `cl_ramp_to_3000_TPS0`, `ramp_to_redline_KLR_TPS_HIGH`) and the 951 log
+  replays. The Knock, Boost and KLR sensor groups do not appear.
+* Two tests run on the NA only, in **DME sensor faults**: the full-load
+  switch's wire to pin 3 stuck.
+
+![The NA's DME sensor faults group with the two full-load switch tests](manual/na-run-regressions-tests.png)
+
+| Test | Length | What it does |
+|---|---|---|
+| `cl_ramp_to_3000_FULL_LOAD_SWITCH_STUCK_HIGH` | 10 s | The full-load wire stuck at the full-throttle level through a part-throttle ramp to 3000 rpm |
+| `cl_ramp_to_6000_FULL_LOAD_SWITCH_STUCK_LOW` | 10 s | The full-load wire stuck low through a full-throttle ramp, so the DME never sees full load |
+
+They are the same runs as the 951's `cl_ramp_to_3000_KLR_FULL_LOAD_STUCK_HIGH`
+and `cl_ramp_to_6000_KLR_FULL_LOAD_STUCK_LOW` (on the 951, the KLR's output
+on that wire), and they are checked against the same expectations.
+
+**Regression hosts.** An NA run uses the regression hosts too. Start the
+NA bridge on each host with `--listen 0.0.0.0 --token <secret>` (or
+`./run_all_dme_models.sh --listen 0.0.0.0 --token <secret>` for every car) and add it
+on port **8944**. The first NA test sent to a host builds the host's own NA
+testbench, once; after that it runs like a 951 host. A lite package host
+refuses NA tests.
+
+**From a terminal** (developer install):
+
+```sh
+cd dme_klr
+./run_all.sh --variant na                            # the whole NA regression
+../dme_na/run_na_test.sh cl_warm_idle                # one test
+../dme_na/run_na_test.sh --sim iverilog cl_ramp_to_3000
+```
+
+What to expect from the stock NA image (Verilator):
+
+| Test | 944 NA | 951, for comparison |
+|---|---|---|
+| `cl_warm_idle` | 838–848 rpm, lambda 7Fh–84h, 4° BTDC, 3.2 ms pulse | about 800–830 rpm |
+| `cl_ramp_to_3000` | settles at 2736 rpm, 29° BTDC | 2654 rpm |
+| `cl_ramp_to_6000` (full throttle) | holds about 6020 rpm, under the rev limiter (6640 rpm) | near 6000 rpm |
+
+---
+
+## 13. The Porsche 911 Carrera 3.2 (early access)
+
+> **Early access.** The 911 runs and passes its own regression set, but parts
+> of it are still being worked out: some RAM is not mapped yet (so some
+> dashboard fields mean nothing on it), the engine model is the 944 NA's,
+> and its serial diagnostics aren't simulated. Expect changes, and check
+> results against a car before you rely on them.
+
+The 911 Carrera 3.2's Motronic runs on the same DME model, with no KLR, the
+way the 944 NA does ([section 12](#12-the-944-na-no-klr)): the DME drives the
+coil on pin 1 and reads full load from the throttle switch. Everything that
+section says about the NA page (no KLR tabs, no boost or knock, SPARK DWELL
+(PIN 1)) holds for the 911. This section covers what is different.
+
+![The 911 Carrera 3.2 live page at warm idle](manual/911-live-main.png)
+
+### Starting the 911
+
+**Lite package.** Put the 911's DME image in `bin_images/dme` as
+`911_87USA_082.bin` (or `.mem`). The 24-pin chip is 4 KB, the upper half
+only: with the 082 there too, make its image from the 082's lower half
+(`py` for `python3` on Windows):
+
+```sh
+python3 bin_images/rom2mem.py 24pin_chip.bin bin_images/dme/911_84USA_24pin.mem --cpu dme --lower bin_images/dme/911_87USA_082.bin
+```
+
+The 082 is in the [ecuconnections thread](https://www.ecuconnections.com/forum/viewtopic.php?t=43444),
+the 24-pin chip in [TunerPro's bin library](https://www.tunerpro.net/download/bins/Porsche/)
+("87 Carrera OE USA"). Then, from the package folder:
+
+```sh
+./run_lite.sh --variant 911      # Windows: run_lite.cmd --variant 911
+```
+
+**Developer install.** From `dme_klr/live`:
+
+```sh
+./build_live.sh --911              # builds obj/911/dme_911_live
+node bridge.mjs --variant 911      # http://127.0.0.1:8911/?live
+./run_all_dme_models.sh            # or every car at once (951, NA, E30, 911)
+```
+
+Open **http://127.0.0.1:8911/?live**, or the hosted page with
+`?live=http://127.0.0.1:8911`. The header reads **PORSCHE 911 CARRERA 3.2
+DME — SIMULATION DEBUG CONSOLE**. Its snapshots, captures and logs go under
+`$DMEKLR_TMP/dme_911`.
+
+### Its images and setups
+
+| Image | What it is |
+|---|---|
+| `911_87USA_082` | Bosch 0 261 200 082, a full 8 KB dump (dated 1984; the US cars kept this code). The default |
+| `911_84USA_24pin` | A US 24-pin chip (4 KB, the upper half only; TunerPro calls it "87 Carrera OE USA"), run on the 082's lower half, the way the 1986 944's chip runs. It differs from the 082 in 47 calibration bytes. It is named 84USA for its idle target of 800 rpm, the earlier cars' (the 082 idles at 880) |
+
+Two setups are built in: **911_87USA_082** and **911_84USA_24pin**. The
+911 page's SETUP, LOAD .mem, COMPARE IMAGES and RUN REGRESSIONS offer only
+the 911's images, and the other cars' pages never offer them: the bridge
+tells a 911 image by its lower 4 KB. The '86 EUR and '86 USA chips need the
+lower half of an '86 image, which isn't available yet, so they aren't
+offered.
+
+### What is different on the 911
+
+* **An older build of the 944's program.** The same hardware use, so the
+  DME model runs it unchanged, but only 182 bytes of its lower 4 KB match
+  the 944 NA's, its RAM variables sit at other addresses, and some
+  routines have moved.
+* **The dashboard reads it by the 944's addresses.** The simulator maps the
+  944's RAM addresses to the 911's (RPM 3Eh, load index 4Fh, injection time
+  4A:49, spark advance 39h, and so on), so RPM, load, fuel, the ADC inputs,
+  the spark advance and the idle control show correctly. Fields with no 911
+  counterpart show whatever the 911 keeps at that address and **mean
+  nothing**: among them the serial-diagnostic bytes.
+* **Dwell.** The 911 counts its dwell in half-teeth before the spark, as
+  the 944 does, in 36h; the dashboard shows it as the 944's 2Fh, so the
+  DME OVERVIEW **DWELL** tile and the dwell charts read it (258 half-teeth
+  a revolution): about 16 half-teeth (4.4 ms) at warm idle and 61 (2.4 ms)
+  at 6000 rpm. SPARK DWELL (PIN 1) measures the same thing on the pin.
+* **The listing.** Routines carry 944 names where the code matches and the
+  911's own names elsewhere (`lambda_ctrl` at 07CAh, `main_loop` at 1E43h).
+  RAM operands are named by the 944 variable the 911 keeps there, through
+  the same map as the dashboard (`mov A, 3Eh` reads ENGINE_RPM_RAW). An
+  address the map has no 944 variable for shows as its bare number. The
+  workbook's byte_mem and bit_mem sheets list each variable at its 911
+  address. The listing comes from the image's
+  generated workbook, shown in the ROM row as **ASM:
+  variants/911_87USA_082.xlsx** (`dme/disassemble/variants/`).
+* **Three sparks a revolution and 129 teeth.** Timing is counted in the
+  911's half-teeth, 360/258 degrees each.
+* **The altitude / code-plug input is on ADC ch5** (the 944's is ch4). The
+  simulator swaps the two for the 911, and DME OVERVIEW shows it as 14h.
+* **Engine model.** Six 250 cc/min injectors, the 951's AFM, and the 944
+  NA's friction and torque (the 3.2 litre displacement isn't modelled yet).
+  It idles at about 860–900 rpm near its target of 880, and its rev limiter
+  (A3h at 1130h) holds a full-throttle ramp at about 6500 rpm. Throttle D0h
+  settles near 4800–4900 rpm.
+* **Its load clamp** is at 1132h:1133h (C0h / 13h), where the 944's is at
+  1173h:1174h, and its AFM tables are at 10E0h / 10E8h / 10F0h. The 911
+  keeps no 16-bit load in RAM; *Load 46:47* shows the load where its clamp
+  ends.
+
+![DME OVERVIEW on the 911 at warm idle: DWELL reads its 36h](manual/911-dme-overview.png)
+
+### Regression tests on the 911
+
+![911 RUN REGRESSIONS](manual/911-run-regressions-options.png)
+
+**RUN REGRESSIONS ▸** opens **911 RUN REGRESSIONS** (`run_all.sh --variant
+911`). It runs the 944 NA's set less the four serial-diagnostic tests (the
+911's serial protocol is older and the simulated tester doesn't speak it):
+**82 tests**. Tick both DME images to run them side by side in one run.
+Logs go to `$DMEKLR_TMP/dme_911/<image>`, for example
+`tmp/dme_911/911_87USA_082`.
+
+The tests are graded against the 911's own expectations, taken from its
+first full run (all 82 passed), so they catch a change rather than prove
+the car's behaviour. The 24-pin chip has its own set, the 082's with its
+differences: on the bench, which holds idle at 840 rpm, it sits above its
+800 rpm target with its idle valve at the minimum, and its region plug
+doesn't lean RoW / CH at 3000 rpm. Where the 911 differs from the 944:
+
+* Fuel windows are about ±15% around what was seen. It does not enrich at
+  840 rpm for poor fuel, the A/C or a failed TPS.
+* The fuel quality switch trims 0, +3, +6.5 and −3.7% by position
+  (repeating for 4–7), and positions 4–7 retard 2 half-teeth.
+* The region plug leaves the advance unchanged at 3000 rpm; at 6500 RoW
+  takes 1 half-tooth and CH 2.
+* The US image runs closed loop on the O2 sensor, but the short idle tests
+  end before its lambda control starts.
+* Dwell isn't graded (the checks' limits are the 944's). Its idle comes back to 880 rpm, taking about 20 s
+  after the load step in `cl_idle_controlled_by_isv`.
+
+From a terminal: `dme_911/run_911_test.sh cl_warm_idle` runs one test;
+`dme_911/run_911_24pin.sh` runs the set on the 24-pin chip.
+
+---
+
+## 14. The BMW E30 325i (early access)
+
+> **Early access.** The E30 325i runs and passes its regression set, but its
+> engine model is the 944 NA's, its listing is not hand-annotated yet, and
+> the reference sensor position comes from the ROM, not a car. Expect
+> changes, and check results against a car before you rely on them.
+
+The BMW E30 325i (M20B25 six, 1986–87) uses the same Bosch Motronic DME.
+Its image's lower 4 KB is byte for byte the 951's and the 944 NA's; the
+upper 4 KB is BMW's calibration and seven routines of its own. It runs with
+no KLR, the way the 944 NA does ([section 12](#12-the-944-na-no-klr)), so
+that section's notes on the page hold here too.
+
+![The E30 325i live page at warm idle](manual/e30-live-main.png)
+
+### Starting the E30
+
+**Lite package.** Put the E30's DME image in `bin_images/dme` as
+`BMW_E30_325i_081.bin` (or `.mem`; the US car's as
+`BMW_E30_325i_073.bin`). The 081 in this project is `BMW_E30_081.bin` from
+[TunerPro's BMW bin library](https://www.tunerpro.net/download/bins/BMW/), renamed; the 073 is from
+[this ecuconnections thread](https://www.ecuconnections.com/forum/viewtopic.php?t=25547). Then, from the package folder:
+
+```sh
+./run_lite.sh --variant e30      # Windows: run_lite.cmd --variant e30
+```
+
+**Developer install.** From `dme_klr/live`:
+
+```sh
+./build_live.sh --e30              # builds obj/e30/dme_e30_live
+node bridge.mjs --variant e30      # http://127.0.0.1:8325/?live
+./run_all_dme_models.sh            # or every car at once
+```
+
+Open **http://127.0.0.1:8325/?live**, or the hosted page with
+`?live=http://127.0.0.1:8325`. The header reads **BMW E30 325I DME —
+SIMULATION DEBUG CONSOLE**. Its files go under `$DMEKLR_TMP/dme_e30`.
+
+| Image | What it is |
+|---|---|
+| `BMW_E30_325i_081` | Bosch 0 261 200 081, the ECE car with no catalyst. The default |
+| `BMW_E30_325i_073` | The US car with a catalyst. Five bytes differ from the 081 |
+
+### What is different on the E30
+
+* **Three sparks a revolution on a 137-tooth flywheel**, split 45/46/46
+  teeth, so one gap is 118.2° and the others 120.9°. `NA: [SPARK]` lines
+  name the TDC A, B or C.
+* **The shared code reads the BMW engine from the calibration block at
+  1160h**: ref mark 4Ch half-teeth, 3 sparks a revolution, and the teeth
+  between sparks. The DME's RAM layout is the 944's, so every dashboard
+  field means what it says.
+* **Open loop.** The 081 never calls the shared lambda routine (0A75h), so
+  it runs open loop with or without an O2 sensor, and the simulator leaves
+  its O2 input unplugged. The 073 doesn't call it either; how the real US
+  car closes the loop is not modelled yet.
+* **Engine model.** Six 152.4 cc/min injectors, all fired together once a
+  revolution, the 944 NA's AFM and engine models with the E30 image's own
+  AFM curve, and a high-rpm friction fitted so that full throttle reaches the
+  rev limiter (A0h at 1171h, 6400 rpm). It idles near 900 rpm (the ROM's
+  target is 760–880; there is no E30 idle-air model yet). Its load clamp
+  is C8h.
+* **The listing** is generated from the 951 workbook
+  (`dme/disassemble/variants/BMW_E30_325i_081.xlsx`, shown in the ROM row
+  as **ASM: variants/BMW_E30_325i_081.xlsx**): the shared lower half is
+  labelled, BMW's upper half mostly is not.
+* Some code the Porsche images never run is live on the E30, so the
+  dead-code warnings are off.
+
+### Regression tests on the E30
+
+![E30 RUN REGRESSIONS](manual/e30-run-regressions-options.png)
+
+**RUN REGRESSIONS ▸** opens **E30 RUN REGRESSIONS** (`run_all.sh --variant
+e30`). Tick both DME images (081 and 073) to run them side by side in one
+run. It runs the 944 NA's set less the tests for inputs the E30's DME
+doesn't have wired: the altitude sensor, the region code plug, the fuel
+quality switch and the serial diagnostic pin. That leaves **54 tests**.
+Logs go to `$DMEKLR_TMP/dme_e30/<image>`. The first full run gave 51 PASS
+and 3 WARN (the same "weak detection" notes the NA has).
+
+The E30's expectations differ from the 944's: the O2 tests expect open
+loop, the dwell is capped at about 62 half-teeth, fuel ranges are about 10%
+past the first run's, `cl_idle_controlled_by_isv` is graded loosely, and
+`coolant_open_circuit` expects the coast fuel cut to hold (the image reads
+an open sensor as hot).
+
+From a terminal: `dme_e30/run_e30_test.sh cl_warm_idle` runs one test.
+
+---
+
+## 15. Credits
 
 This work is based on multiple public references, including
 https://jhnbyrn.github.io
@@ -1826,6 +2330,8 @@ The region (ch4: the altitude switch or the RoW region plug; T0: the code plug) 
 | `ref_sensor_missing_at_start` | 8 s | 5 min | No reference signal from power-on, so the DME has to sync on the speed sensor alone |
 | `speed_sensor_loss` | 8 s | 5 min | Speed (flywheel tooth) sensor signal stops at 3.5 s |
 | `speed_sensor_stuck_low` | 8 s | 5 min | Speed sensor shorted to ground from 3.5 s |
+| `cl_ramp_to_3000_FULL_LOAD_SWITCH_STUCK_HIGH` | 10 s | 7 min | 944 NA only: the throttle switch's full-load wire to the DME stuck at the full-throttle level during a part-throttle ramp |
+| `cl_ramp_to_6000_FULL_LOAD_SWITCH_STUCK_LOW` | 10 s | 7 min | 944 NA only: the same wire stuck low, so the DME never sees full throttle |
 
 ### <a id="tests-klr-sensor-and-wiring-faults"></a>KLR sensor and wiring faults
 
