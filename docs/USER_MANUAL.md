@@ -197,19 +197,20 @@ The release archives are public, so you do not need a GitHub login.
 3. Open **http://127.0.0.1:8951/?live** in a browser
    ([Starting it](#starting-it)).
 
-After the first time, you only need the last line, run from the package
-folder.
+After the first time, you only need the last line (`./run_lite.sh --all`),
+run from the package folder. It starts every car; see
+[Starting it](#starting-it).
 
 Each block finds the latest release itself (the `V=` line). To get a
-particular release instead, set `V` by hand, for example `V=v1.1.2`. The
+particular release instead, set `V` by hand, for example `V=v1.1.3`. The
 [Releases page](https://github.com/whalenlg/dmeklr-lite/releases) lists
 them.
 
 | Platform | Archive |
 |---|---|
-| macOS (Apple Silicon) | `dmeklr-lite-v1.1.2-macos-arm64.tar.gz` |
-| Linux x86_64 | `dmeklr-lite-v1.1.2-linux-x86_64.tar.gz` |
-| Windows x86_64 | `dmeklr-lite-v1.1.2-windows-x86_64.zip` |
+| macOS (Apple Silicon) | `dmeklr-lite-v1.1.3-macos-arm64.tar.gz` |
+| Linux x86_64 | `dmeklr-lite-v1.1.3-linux-x86_64.tar.gz` |
+| Windows x86_64 | `dmeklr-lite-v1.1.3-windows-x86_64.zip` |
 
 **macOS** (in Terminal):
 
@@ -219,7 +220,7 @@ curl -LO https://github.com/whalenlg/dmeklr-lite/releases/download/$V/dmeklr-lit
 tar -xzf dmeklr-lite-$V-macos-arm64.tar.gz
 cd dmeklr-lite-$V-macos-arm64
 python3 -m venv .venv && .venv/bin/pip install -r requirements.txt
-./run_lite.sh
+./run_lite.sh --all
 ```
 
 **Linux:**
@@ -230,7 +231,7 @@ curl -LO https://github.com/whalenlg/dmeklr-lite/releases/download/$V/dmeklr-lit
 tar -xzf dmeklr-lite-$V-linux-x86_64.tar.gz
 cd dmeklr-lite-$V-linux-x86_64
 python3 -m venv .venv && .venv/bin/pip install -r requirements.txt
-./run_lite.sh
+./run_lite.sh --all
 ```
 
 **Windows** (in PowerShell: a normal window, not *Run as administrator*).
@@ -245,8 +246,9 @@ It:
 1. installs Node.js and Python with winget, if they are missing;
 2. downloads the latest release and unpacks it in your home folder;
 3. makes the package's Python virtual environment;
-4. puts a **DME+KLR lite** shortcut on the desktop;
-5. starts the simulator and opens the dashboard in your browser.
+4. puts a **DME+KLR lite** shortcut on the desktop, which runs
+   `run_lite.cmd --all` (every car);
+5. starts every car's simulator and opens the dashboard in your browser.
 
 After that, start it with the desktop shortcut. To upgrade, stop the
 running version (**Ctrl+C**) and run the same command again. See
@@ -256,7 +258,7 @@ To install a particular release, or into a particular folder:
 
 1. Download `install/install_lite_windows.ps1`.
 2. Run
-   `powershell -ExecutionPolicy Bypass -File install_lite_windows.ps1 -Version v1.1.2 -Dir C:\dmeklr`.
+   `powershell -ExecutionPolicy Bypass -File install_lite_windows.ps1 -Version v1.1.3 -Dir C:\dmeklr`.
    `-Help` lists the options.
 
 To do the same steps by hand, first install Node.js and Python (for
@@ -272,7 +274,7 @@ Invoke-WebRequest https://github.com/whalenlg/dmeklr-lite/releases/download/$V/d
 Expand-Archive dmeklr-lite-$V-windows-x86_64.zip -DestinationPath .
 cd dmeklr-lite-$V-windows-x86_64
 py -m venv .venv; .venv\Scripts\pip install -r requirements.txt
-.\run_lite.cmd
+.\run_lite.cmd --all
 ```
 
 **With the GitHub CLI** (`gh`, from https://cli.github.com), on any
@@ -284,7 +286,7 @@ gh release download -R whalenlg/dmeklr-lite -p '*macos-arm64*'
 
 Use `linux-x86_64` or `windows-x86_64` in place of `macos-arm64` for the
 other platforms. For a particular release, put its tag after `download`
-(for example `gh release download v1.1.2 ...`).
+(for example `gh release download v1.1.3 ...`).
 
 Notes:
 
@@ -334,7 +336,7 @@ back to it.
    above, this is the folder you ran them in, usually your home folder:
 
    ```sh
-   cd ~          # the folder with dmeklr-lite-v1.1.2-macos-arm64 (or similar) in it
+   cd ~          # the folder with dmeklr-lite-v1.1.3-macos-arm64 (or similar) in it
    ls -d dmeklr-lite-*
    ```
 
@@ -344,7 +346,7 @@ back to it.
    folder, make its venv and start it. On this first start, the terminal
    lists what it copied from the old folder.
 4. From now on, start the new version from its own folder:
-   `cd dmeklr-lite-<new version>-<platform>`, then `./run_lite.sh`. If an
+   `cd dmeklr-lite-<new version>-<platform>`, then `./run_lite.sh --all`. If an
    alias or script of yours starts the old folder, change it.
 
 **Windows, by hand** (the manual PowerShell block above): follow the macOS
@@ -396,7 +398,7 @@ The copy runs only once. To copy again, or from a folder somewhere else,
 run one of these from the **new** version's folder:
 
 ```sh
-node upgrade_lite.mjs --from ~/Downloads/dmeklr-lite-v1.1.2-macos-arm64
+node upgrade_lite.mjs --from ~/Downloads/dmeklr-lite-v1.1.3-macos-arm64
 node upgrade_lite.mjs --again          # the newest older folder beside it, again
 node upgrade_lite.mjs --dry-run        # only list what it would copy
 ```
@@ -405,7 +407,7 @@ A disassembly workbook you edited by hand (in `dme/disassemble` or
 `klr/disassemble`) is not copied. The new version makes its workbooks
 again from your images, with its own annotations.
 
-Only the new version needs `upgrade_lite.mjs`, so upgrading from v1.1.2
+Only the new version needs `upgrade_lite.mjs`, so upgrading from v1.1.3
 or older works the same way.
 
 #### The release's regression logs and FSTs (optional)
@@ -451,15 +453,20 @@ they came from. Fetching another release's logs replaces them.
 ### Starting it
 
 1. Open a terminal in the package folder.
-2. Start the bridge:
+2. Start the bridges for every car:
 
    ```sh
-   ./run_lite.sh          # Windows: run_lite.cmd (or double-click it)
+   ./run_lite.sh --all    # Windows: run_lite.cmd --all
    ```
 
+   This starts the 951 on port 8951, the 944 NA on 8944, the 911 on 8911
+   and the E30 on 8325. Each car needs its DME image in `bin_images/dme`
+   (see [The other cars](#the-other-cars)). To start the 951 alone, leave
+   out `--all` (on Windows you can also double-click `run_lite.cmd`).
 3. Open **http://127.0.0.1:8951/?live** in a browser. The dashboard comes
-   from the package and connects in live mode.
-4. To stop, press **Ctrl+C** in the terminal.
+   from the package and connects in live mode. Use the **▶ car picker** in
+   the header to switch to another car.
+4. To stop, press **Ctrl+C** in the terminal. It stops every car.
 
 On macOS, `run_lite.sh` clears the "downloaded from the internet" flag on
 the package folder, so that macOS lets the unsigned simulator run.
@@ -749,7 +756,7 @@ the host shows ✗ *its bridge is out of date* and takes no tests.
 Every log (the full `.log` and the `.dash.log`) starts with a header line
 that says what made it:
 
-    LOG: [HEADER] format=2 version=v1.1.2 commit=<hash> sim=verilator dme=<rom> klr=<rom>
+    LOG: [HEADER] format=2 version=v1.1.3 commit=<hash> sim=verilator dme=<rom> klr=<rom>
 
 | Field | Meaning |
 |---|---|
@@ -2560,7 +2567,7 @@ directly from the testbench instead. Time is simulated seconds.
 ### Run times
 
 The **Run time** column in the tables below is the wall-clock time for one
-test on its own. The times were measured with Verilator on v1.1.2, from a
+test on its own. The times were measured with Verilator on v1.1.3, from a
 full run of the 951's stock 1986 DME and KLR ROMs shared between an Apple
 Silicon Mac mini and a second regression host. The 1989 stock and CarPokes
 performance ROMs gave the same times to within about 15%, and a `-j 7` run

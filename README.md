@@ -52,7 +52,9 @@ combines them (see the user manual).
 The 944 NA, BMW E30 325i and 911 Carrera 3.2 have no KLR. Put the car's
 DME image in `bin_images/dme` under its own name, start its bridge with
 `./run_lite.sh --variant <car>` (Windows: `run_lite.cmd --variant <car>`)
-and open its page:
+and open its page. Or start every car at once with `./run_lite.sh --all`
+(Windows: `run_lite.cmd --all`); the header's ▶ car picker moves between
+them.
 
 | Car | DME image in `bin_images/dme` | Start | Open |
 |---|---|---|---|
@@ -60,7 +62,7 @@ and open its page:
 | BMW E30 325i (early access) | `BMW_E30_325i_081.bin` (TunerPro's [`BMW_E30_081.bin`](https://www.tunerpro.net/download/bins/BMW/), renamed; the US car's `BMW_E30_325i_073.bin` from [ecuconnections](https://www.ecuconnections.com/forum/viewtopic.php?t=25547)) | `--variant e30` | http://127.0.0.1:8325/?live |
 | 911 Carrera 3.2 (early access) | `911_87USA_082.bin` | `--variant 911` | http://127.0.0.1:8911/?live |
 
-Each runs beside the 951's, in its own terminal and browser window.
+Each runs beside the 951's, on its own port and in its own browser window.
 
 **Other Porsche and BMW ROM images.** These sites have other images.
 

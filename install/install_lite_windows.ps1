@@ -5,7 +5,9 @@
  One command on a clean PC: installs Node.js and Python with winget if
  they are missing, downloads the lite package from the GitHub release,
  unpacks it, makes its Python venv, puts a "DME+KLR lite" shortcut on the
- desktop and starts it, opening http://127.0.0.1:8951/?live in the browser.
+ desktop and starts it (run_lite.cmd --all: every car, the 951 on 8951, the
+ 944 NA on 8944, the 911 on 8911 and the E30 on 8325), opening
+ http://127.0.0.1:8951/?live in the browser.
  Running it again installs the release asked for beside the older one, and
  brings your ROM images, image setups, snapshots and runs over from the
  newest older dmeklr-lite-* folder in -Dir (upgrade_lite.mjs; the older
@@ -16,7 +18,7 @@
  or, with options, from a downloaded copy:
      powershell -ExecutionPolicy Bypass -File install_lite_windows.ps1 [options]
 
-   -Version TAG   release to install, e.g. v1.1.2 (default: the latest)
+   -Version TAG   release to install, e.g. v1.1.3 (default: the latest)
    -Dir DIR       folder to unpack it in (default: your home folder)
    -NoPython      skip Python and the venv (only the MAPS tabs' graphs need it)
    -Logs          also download the release's regression logs (.dash.log,
@@ -214,6 +216,7 @@ try {
     $lnk = Join-Path ([Environment]::GetFolderPath('Desktop')) 'DME+KLR lite.lnk'
     $s = (New-Object -ComObject WScript.Shell).CreateShortcut($lnk)
     $s.TargetPath = Join-Path $Pkg 'run_lite.cmd'
+    $s.Arguments = '--all'       # every car: the header's car picker moves between them
     $s.WorkingDirectory = $Pkg
     $s.Save()
     Write-Host "`nDesktop shortcut: $lnk"
@@ -221,13 +224,13 @@ try {
 
 Write-Host ''
 Write-Host "Installed in $Pkg. To start it later: double-click 'DME+KLR lite' on the desktop,"
-Write-Host "or run $Pkg\run_lite.cmd; then open http://127.0.0.1:8951/?live"
+Write-Host "or run $Pkg\run_lite.cmd --all (every car); then open http://127.0.0.1:8951/?live"
 
 if (-not $NoStart) {
     Step 'Starting (Ctrl+C stops it)'
     # Open the page once the bridge has had a few seconds to start
     Start-Process cmd -ArgumentList '/c', 'timeout /t 6 >nul & start "" "http://127.0.0.1:8951/?live"' -WindowStyle Hidden
     Push-Location $Pkg
-    try { & (Join-Path $Pkg 'run_lite.cmd') } finally { Pop-Location }
+    try { & (Join-Path $Pkg 'run_lite.cmd') --all } finally { Pop-Location }
 }
 }
