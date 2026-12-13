@@ -6,56 +6,85 @@
 
 ## Introduction
 
-The 951 Debugger was created to allow analysis of the Porsche 951 DME and KLR
-systems in a 100% software environment. It also includes nearly 100 separate
-functionality tests that simulate real-world driving scenarios and many
-failure conditions (TPS stuck at 0 V, for example). A closed-loop model
-simulates external behavior such as AFM air flow, turbo boost and
-engine/transmission inertia to mimic real-world behavior, while letting you
-override these models and explore any combination of RPM, TPS, AFM airflow,
-turbo boost, battery voltage, altitude, FQS switches, AC on/off and more.
+The 951 Debugger lets you study the Porsche 951 (944 Turbo) engine computers
+entirely in software. It runs the real firmware on simulated CPUs, so you
+can watch, pause and step through the code as an engine runs.
 
-The system knows three standard DME ROM images: from a 1986 951, a 1989
-951, and the Carpokes Performance DME created in 2025. There are also KLR
-images from 1986, 1987 and 1989. You can also create, import, validate and
-debug custom tuned images, and compare their performance with the standard
-images. The 944 NA's DME runs too, on its own without a KLR
-([section 12](#12-the-944-na-no-klr)), and, in early access, the Porsche
-911 Carrera 3.2's and the BMW E30 325i's ([section 13](#13-the-porsche-911-carrera-32-early-access),
-[section 14](#14-the-bmw-e30-325i-early-access)). The lite package ships no ROM images: you supply your own dumps
-(section 10, [Your own ROM images](#your-own-rom-images-lite-package));
-they are shared in the [944 Turbo ROM thread on carpokes](https://carpokes.com/viewtopic.php?t=4424).
+It has two parts:
+
+* **A simulated engine and car.** A closed-loop model stands in for the
+  outside world: AFM air flow, turbo boost, and engine and transmission
+  inertia. You can let the model drive, or override any input yourself:
+  RPM, throttle, AFM air flow, boost, battery voltage, altitude, the fuel
+  quality switch, A/C on or off, and more.
+* **About 100 regression tests.** Each test drives the engine through a
+  real-world scenario (idle, a ramp to redline, a drive cycle) or a fault
+  (for example, the TPS stuck at 0 V) and checks the result.
+
+The debugger knows three standard 951 DME ROM images (1986, 1989, and the
+CarPokes Performance DME from 2025) and three KLR images (1986, 1987 and
+1989). You can also load your own tuned images, edit them, test them, and
+compare them with the standard ones.
+
+Other cars run too:
+
+* the 944 NA's DME, on its own with no KLR ([section 12](#12-the-944-na-no-klr));
+* in early access, the Porsche 911 Carrera 3.2
+  ([section 13](#13-the-porsche-911-carrera-32-early-access)) and the BMW
+  E30 325i ([section 14](#14-the-bmw-e30-325i-early-access)).
+
+The lite package ships with no ROM images. You supply your own dumps
+(see [Your own ROM images](#your-own-rom-images-lite-package)). They are
+shared in the [944 Turbo ROM thread on carpokes](https://carpokes.com/viewtopic.php?t=4424).
+
+### Terms used in this manual
+
+| Term | Meaning |
+|---|---|
+| **DME** | The engine computer (Bosch Motronic, an Intel 8051 CPU). It controls fuel, spark and idle |
+| **KLR** | The 951's knock and boost computer (an Intel 8048 CPU). It retards the spark on knock and controls boost. The NA, 911 and E30 have no KLR |
+| **ROM image** | The contents of a computer's EPROM chip: its firmware. Files are `.bin` (raw bytes), `.hex` (Intel HEX) or `.mem` (the simulator's format, one byte per line) |
+| **Setup** | A named pair of ROM images, one DME and one KLR, that run together (on the NA, 911 and E30, a DME image alone) |
+| **Bridge** | The small Node.js server (`bridge.mjs`) that `run_lite.sh` starts. It runs the simulator and connects it to the dashboard in your browser |
+| **Dashboard** | The web page you work in. It shows logs and the live simulator |
+| **Live simulator** | The simulated DME and KLR running now, which you can pause, step and change |
+| **Log** | A recording of a run. The dashboard opens the `.dash.log` file of a run |
+| **Regression test** | A scripted run with a pass or fail check at the end (PASS, WARN or FAIL) |
+| **Snapshot** | A saved copy of the whole simulation at one moment, which you can reload later |
+| **`DMEKLR_TMP`** | An optional environment variable that names the folder for logs, snapshots and caches. When it is not set, the lite package uses its own `data/` folder. So in the lite package, a path written `$DMEKLR_TMP/dme_klr/...` in this manual normally means `data/dme_klr/...` |
+| **AFM, TPS, FQS, ISV, WOT** | Air flow meter, throttle position sensor, fuel quality switch, idle speed valve, wide-open throttle |
+| **Closed loop / open loop** | In closed loop the DME trims fuel from the O2 sensor. In open loop it uses its maps alone. "Closed-loop test" also means a test where the engine model feeds the firmware's own fuel and spark back into the engine speed |
 
 ### How it works
 
-The debug console is a web page (the `whalenlg/dme-dashboard` repo) that shows
-what the simulated 944 Turbo DME (Intel 8051) and KLR (Intel 8048) are doing.
-It works in two ways:
+The debug console is a web page (from the `whalenlg/dme-dashboard` repo). It
+shows what the simulated 944 Turbo DME and KLR are doing. You use it in one
+of two modes:
 
 | | **Log review** | **Live simulation** |
 |---|---|---|
 | What you look at | A finished run: a `.dash.log` from the regression tests (`run_tests.py`) | The simulator running now, started by `run_lite.sh` |
-| What you can do | Scrub and play back through the run, read RAM, ports and flags, chart anything against time or RPM | Everything in log review, plus run / pause / step, PC and memory-condition breakpoints, change the engine inputs, save and reload whole-model snapshots, swap ROM images |
-| Needs | Only a browser | The lite package running on your computer |
+| What you can do | Play the run back and scrub through it, read RAM, ports and flags, and chart any value against time or RPM | Everything in log review, plus: run, pause and step; set breakpoints on code and on memory; change the engine inputs; save and reload snapshots; swap ROM images |
+| What it needs | A browser | The lite package running on your computer |
 
-The two meet in [section 7](#7-debugging-a-log-at-a-chosen-time): you find a
-moment of interest in a log, then have the simulator re-run that same test up
-to that time and stop, so you can set breakpoints and step through the
-firmware from there.
+The two modes meet in [section 7](#7-debugging-a-log-at-a-chosen-time).
+You find an interesting moment in a log. Then the simulator re-runs the
+same test up to that time and stops, so you can set breakpoints and step
+through the firmware from there.
 
 ### System block diagram
 
-Both ROM images run on cycle-level models of the real CPUs, wired together as
-on the car. Their inputs come from one of three stimulus drivers, chosen at
-run time by going live or by selecting an available test:
+Both ROM images run on cycle-level models of the real CPUs, wired together
+as they are in the car. Their inputs come from one of three **stimulus
+drivers**. Which one is used depends on whether you go live or pick a test:
 
-- **Closed-loop test driver**: a regression test's scripted driver and fault
-  injection, plus the engine, sensor and boost models of
+- **Closed-loop test driver**: a regression test's script and its injected
+  faults, plus the engine, sensor and boost models of
   [Appendix B](#appendix-b-how-the-closed-loop-models-work).
-- **Web UI test driver**: the live dashboard's controls, sent through the
-  bridge. An input left on **auto** follows the closed-loop model.
-- **FTECH9 log replay driver**: every input taken row by row from a recorded
-  car log (`dme_klr/replay`), with no engine model in the loop.
+- **Web UI test driver**: the controls on the live dashboard, sent through
+  the bridge. An input left on **auto** follows the closed-loop model.
+- **FTECH9 log replay driver**: every input read row by row from a log
+  recorded on a real car (`dme_klr/replay`). No engine model is used.
 
 ```mermaid
 flowchart LR
@@ -91,11 +120,12 @@ flowchart LR
     KCPU -- "Duty Cycle" --> CV(["Boost Control Valve"])
 ```
 
-The KLR's ignition output drives the coil: the DME computes the spark and
-the KLR retards it when it hears knock. In closed-loop tests the outputs
-close the loop: the injected fuel, idle air and boost feed back into the
-closed-loop driver's engine model, which sets RPM and the sensor readings for
-the next revolution.
+The DME computes the spark timing, and the KLR's ignition output drives
+the coil. The KLR retards the spark when it hears knock.
+
+In closed-loop tests the outputs feed back into the engine model: the
+injected fuel, the idle air and the boost set the RPM and the sensor
+readings for the next revolution.
 
 Contents
 
@@ -125,49 +155,63 @@ Contents
 ## 1. Install
 
 The lite package is the simulator already built, with its own copy of the
-dashboard, so it runs with no internet connection. It gives you live mode,
-the code debugger, snapshots, ROM swapping, the disassembly workbooks and the
-regression tests. Verilator, iverilog, GTKWave and a C++ compiler are not
-needed.
+dashboard. It runs with no internet connection. It gives you live mode,
+the code debugger, snapshots, ROM swapping, the disassembly workbooks and
+the regression tests for every car. You do not need Verilator, iverilog,
+GTKWave or a C++ compiler.
 
 ### Getting the package
 
-There are packages for macOS (Apple Silicon), Linux x86_64 (glibc 2.35 or
-newer: Ubuntu 22.04, Arch, ...) and Windows x86_64. Each is one archive,
-`dmeklr-lite-<version>-<platform>.tar.gz` (`.zip` for Windows).
+There are packages for:
 
-* **A release:** the
-  [Releases page](https://github.com/whalenlg/dmeklr-lite/releases)
-  lists each version with the archives under *Assets*. You can also
-  download from the command line (below).
-* **A build between releases** (with access to the private
-  944turbo_dme_klr repository): its **Actions** tab, the **Lite package**
-  workflow, a successful run, and `lite-macOS`, `lite-Linux` or
-  `lite-Windows` under *Artifacts* (kept 90 days). The download is a
-  `.zip` holding the package archive; unzip it first (macOS's Finder may
-  do that by itself).
+* macOS on Apple Silicon;
+* Linux x86_64 with glibc 2.35 or newer (Ubuntu 22.04, Arch, and so on);
+* Windows x86_64.
+
+Each package is one archive, named
+`dmeklr-lite-<version>-<platform>.tar.gz` (`.zip` for Windows). You can get
+it in two ways:
+
+* **A release.** The
+  [Releases page](https://github.com/whalenlg/dmeklr-lite/releases) lists
+  each version, with the archives under *Assets*. You can also download a
+  release from the command line (below).
+* **A build between releases.** This needs access to the private
+  944turbo_dme_klr repository.
+  1. Open the repository's **Actions** tab.
+  2. Pick the **Lite package** workflow, then a successful run.
+  3. Under *Artifacts*, download `lite-macOS`, `lite-Linux` or
+     `lite-Windows`. Artifacts are kept for 90 days.
+  4. The download is a `.zip` that holds the package archive. Unzip it
+     first (the macOS Finder may do this for you).
 
 #### Downloading a release from the command line
 
-The release archives are public, so no GitHub login is needed. Each
-block looks up the latest release by itself (the `V` line); for a particular
-release, set `V` by hand instead (`V=v1.1.1`, say; the
-[Releases page](https://github.com/whalenlg/dmeklr-lite/releases) lists
-them).
+The release archives are public, so you do not need a GitHub login.
 
-Install **Node.js 18 or newer** (https://nodejs.org) first; see
-[What you need](#what-you-need). Each block below then downloads, unpacks,
-installs the Python packages into a virtual environment (`.venv`) in the
-package folder, and starts the simulator in one go. After the
-first time, only the last line (from the package folder) is needed.
+1. Install **Node.js 18 or newer** from https://nodejs.org (see
+   [What you need](#what-you-need)).
+2. Run the block for your platform, below. It downloads the latest
+   release, unpacks it, installs the Python packages into a virtual
+   environment (`.venv`) in the package folder, and starts the simulator.
+3. Open **http://127.0.0.1:8951/?live** in a browser
+   ([Starting it](#starting-it)).
+
+After the first time, you only need the last line, run from the package
+folder.
+
+Each block finds the latest release itself (the `V=` line). To get a
+particular release instead, set `V` by hand, for example `V=v1.1.2`. The
+[Releases page](https://github.com/whalenlg/dmeklr-lite/releases) lists
+them.
 
 | Platform | Archive |
 |---|---|
-| macOS (Apple Silicon) | `dmeklr-lite-v1.1.1-macos-arm64.tar.gz` |
-| Linux x86_64 | `dmeklr-lite-v1.1.1-linux-x86_64.tar.gz` |
-| Windows x86_64 | `dmeklr-lite-v1.1.1-windows-x86_64.zip` |
+| macOS (Apple Silicon) | `dmeklr-lite-v1.1.2-macos-arm64.tar.gz` |
+| Linux x86_64 | `dmeklr-lite-v1.1.2-linux-x86_64.tar.gz` |
+| Windows x86_64 | `dmeklr-lite-v1.1.2-windows-x86_64.zip` |
 
-**macOS** (Terminal):
+**macOS** (in Terminal):
 
 ```sh
 V=$(curl -fsSLI -o /dev/null -w '%{url_effective}' https://github.com/whalenlg/dmeklr-lite/releases/latest) && V=${V##*/} && echo "Latest release: $V"
@@ -189,21 +233,36 @@ python3 -m venv .venv && .venv/bin/pip install -r requirements.txt
 ./run_lite.sh
 ```
 
-**Windows** (PowerShell, a normal window, not *Run as administrator*):
-one command installs Node.js and Python if they are missing (with
-winget), downloads the latest release, unpacks it in your home folder,
-makes its Python venv, puts a **DME+KLR lite** shortcut on the desktop,
-and starts it with the dashboard open in the browser:
+**Windows** (in PowerShell: a normal window, not *Run as administrator*).
+This one command does everything:
 
 ```powershell
 irm https://raw.githubusercontent.com/whalenlg/dmeklr-lite/main/install/install_lite_windows.ps1 | iex
 ```
 
-Run the same command again to upgrade to a newer release: stop the running one first (Ctrl+C), and the new version goes in a folder beside the older one and brings your images and setups over ([Upgrading to a new version](#upgrading-to-a-new-version)). Afterwards, start it with the desktop shortcut.
-For a particular release or folder, download
-`install/install_lite_windows.ps1` and run
-`powershell -ExecutionPolicy Bypass -File install_lite_windows.ps1 -Version v1.1.1 -Dir C:\dmeklr`
-(`-Help` lists the options). By hand, the same steps are:
+It:
+
+1. installs Node.js and Python with winget, if they are missing;
+2. downloads the latest release and unpacks it in your home folder;
+3. makes the package's Python virtual environment;
+4. puts a **DME+KLR lite** shortcut on the desktop;
+5. starts the simulator and opens the dashboard in your browser.
+
+After that, start it with the desktop shortcut. To upgrade, stop the
+running version (**Ctrl+C**) and run the same command again. See
+[Upgrading to a new version](#upgrading-to-a-new-version).
+
+To install a particular release, or into a particular folder:
+
+1. Download `install/install_lite_windows.ps1`.
+2. Run
+   `powershell -ExecutionPolicy Bypass -File install_lite_windows.ps1 -Version v1.1.2 -Dir C:\dmeklr`.
+   `-Help` lists the options.
+
+To do the same steps by hand, first install Node.js and Python (for
+example `winget install OpenJS.NodeJS.LTS` and
+`winget install Python.Python.3.12`), open a new PowerShell window, then
+run:
 
 ```powershell
 cd $HOME
@@ -216,49 +275,44 @@ py -m venv .venv; .venv\Scripts\pip install -r requirements.txt
 .\run_lite.cmd
 ```
 
-(with Node.js and Python installed first, e.g.
-`winget install OpenJS.NodeJS.LTS` and `winget install Python.Python.3.12`,
-then a new PowerShell window).
-
-With the [GitHub CLI](https://cli.github.com) (`gh`) installed, this
-downloads the latest release's archive for one platform on any system
-(`linux-x86_64` or `windows-x86_64` in place of `macos-arm64` for the
-others; put a tag such as `v1.1.1` after `download` for a particular one):
+**With the GitHub CLI** (`gh`, from https://cli.github.com), on any
+system, this downloads the latest release's archive for one platform:
 
 ```sh
 gh release download -R whalenlg/dmeklr-lite -p '*macos-arm64*'
 ```
 
-Then open **http://127.0.0.1:8951/?live** in a browser
-([Starting it](#starting-it)).
+Use `linux-x86_64` or `windows-x86_64` in place of `macos-arm64` for the
+other platforms. For a particular release, put its tag after `download`
+(for example `gh release download v1.1.2 ...`).
 
 Notes:
 
-* **Downloaded in the browser** (Releases page or Actions): unpack the
-  archive (on Windows right-click the `.zip`, *Extract All*; macOS may leave
-  a `.tar`, so use `tar -xf`), then run the `cd`, venv and `run_lite` lines
-  of your platform's block.
+* **Downloaded in the browser** (from the Releases page or Actions):
+  1. Unpack the archive. On Windows, right-click the `.zip` and choose
+     *Extract All*. macOS may leave a `.tar`; unpack it with `tar -xf`.
+  2. Run the `cd`, venv and `run_lite` lines of your platform's block.
 * `run_lite.sh` and `run_lite.cmd` use `.venv` by themselves when it is in
-  the package folder; there is nothing to activate.
-* **Windows on ARM** (a Windows VM on an Apple Silicon Mac, for one): the
-  x86_64 package runs under Windows' x64 emulation. If `pip install` fails
-  there (a package without an ARM64 build), leave the venv out:
-  `run_lite.cmd` still runs, and only the MAPS tabs' graphs need Python.
+  the package folder. You do not need to activate it.
+* **Windows on ARM** (for example a Windows VM on an Apple Silicon Mac):
+  the x86_64 package runs under Windows' x64 emulation. If `pip install`
+  fails there (a package has no ARM64 build), skip the venv. `run_lite.cmd`
+  still runs; only the graphs on the MAPS tabs need Python.
 * **Debian / Ubuntu:** if `python3 -m venv` says *ensurepip is not
-  available*, run `sudo apt install python3-venv` and repeat the line.
+  available*, run `sudo apt install python3-venv`, then repeat the line.
 
 #### Upgrading to a new version
 
-A new version does not replace the one you have. It unpacks into a folder
-of its own (`dmeklr-lite-<version>-<platform>`) **beside** the older one,
-and the first time you start it, it copies your ROM images, setups,
-snapshots and runs over from the older folder. Your old folder is left
-exactly as it was, so you can go back to it.
+A new version does not replace the one you have. It unpacks into its own
+folder (`dmeklr-lite-<version>-<platform>`) **beside** the old one. The
+first time you start it, it copies your ROM images, setups, snapshots and
+runs over from the old folder. The old folder is not changed, so you can go
+back to it.
 
 **Windows**, the short way:
 
-1. Stop the version that is running: **Ctrl+C** in its window, or close
-   the window.
+1. Stop the running version: press **Ctrl+C** in its window, or close the
+   window.
 2. In PowerShell (a normal window, not *Run as administrator*), run the
    same command you installed with:
 
@@ -269,153 +323,206 @@ exactly as it was, so you can go back to it.
    It downloads the latest release into your home folder next to the old
    one, makes its venv, copies your images and setups over, points the
    **DME+KLR lite** desktop shortcut at the new version, and starts it.
-   (If you installed with `-Dir`, pass the same `-Dir` again.)
-3. From then on, start it with the desktop shortcut as before.
+   If you installed with `-Dir`, pass the same `-Dir` again.
+3. From now on, start it with the desktop shortcut as before.
 
 **macOS and Linux:**
 
-1. Stop the version that is running: **Ctrl+C** in its terminal.
-2. `cd` to the folder that **holds** the old `dmeklr-lite-*` folder (not
-   into the old folder itself). If you followed the install steps above,
-   that is the folder you were in when you ran them, usually your home
-   folder:
+1. Stop the running version: press **Ctrl+C** in its terminal.
+2. `cd` to the folder that **holds** the old `dmeklr-lite-*` folder. Do
+   not `cd` into the old folder itself. If you followed the install steps
+   above, this is the folder you ran them in, usually your home folder:
 
    ```sh
-   cd ~          # the folder with dmeklr-lite-v1.1.1-macos-arm64 (or similar) in it
+   cd ~          # the folder with dmeklr-lite-v1.1.2-macos-arm64 (or similar) in it
    ls -d dmeklr-lite-*
    ```
 
-3. Run your platform's install block from
-   [Getting the package](#getting-the-package) again, all six lines. It
-   downloads the latest release, unpacks it beside the old folder, makes
-   its venv and starts it. On that first start the terminal lists what it
-   copied from the old folder.
-4. From then on, start the new version from its own folder
-   (`cd dmeklr-lite-<new version>-<platform>` then `./run_lite.sh`). If
-   you had an alias or script that starts the old folder, change it.
+3. Run all six lines of your platform's block from
+   [Downloading a release from the command line](#downloading-a-release-from-the-command-line)
+   again. They download the latest release, unpack it beside the old
+   folder, make its venv and start it. On this first start, the terminal
+   lists what it copied from the old folder.
+4. From now on, start the new version from its own folder:
+   `cd dmeklr-lite-<new version>-<platform>`, then `./run_lite.sh`. If an
+   alias or script of yours starts the old folder, change it.
 
-**Windows by hand** (the manual PowerShell block above): the same as
-macOS, starting from the folder that holds the old `dmeklr-lite-*` folder
+**Windows, by hand** (the manual PowerShell block above): follow the macOS
+steps, starting from the folder that holds the old `dmeklr-lite-*` folder
 (the block's `cd $HOME`).
 
-**Check it worked:** open http://127.0.0.1:8951/?live. Your ROM images and
-setups are in the ROM row, and `.upgraded_from` in the new folder names the
-old one it copied from. If they are missing, the new folder was unpacked somewhere other than beside the
-old one; bring them over by naming the old folder (see *Copying again or
-from elsewhere* below).
+**Downloaded in the browser:**
+
+1. Move the archive into the folder that holds the old `dmeklr-lite-*`
+   folder (browsers usually save to Downloads).
+2. Unpack it there.
+3. Run the `cd`, venv and `run_lite` lines of your platform's block.
+
+**Check that it worked:**
+
+1. Open http://127.0.0.1:8951/?live.
+2. Your ROM images and setups should be in the ROM IMAGES row.
+3. The file `.upgraded_from` in the new folder names the old folder it
+   copied from.
+
+If your images are missing, the new folder was unpacked somewhere other
+than beside the old one. Copy them over by naming the old folder (see
+[Copying again or from elsewhere](#copying-again-or-from-elsewhere)).
 
 **When you are happy with the new version**, delete the old
 `dmeklr-lite-*` folder. Nothing in the new one depends on it.
 
-**Downloaded in the browser** instead: unpack the archive into the folder
-that holds the old `dmeklr-lite-*` folder (move it there first if your
-browser saved it in Downloads), then run the `cd`, venv and `run_lite`
-lines of your platform's block.
-
 ##### What it copies over
 
-On the new version's first start (`run_lite.sh` / `run_lite.cmd`, and the
-Windows installer) `upgrade_lite.mjs` finds the newest older
-`dmeklr-lite-*` folder beside it and copies in what you added there:
+On the new version's first start, `upgrade_lite.mjs` (run by
+`run_lite.sh`, `run_lite.cmd` and the Windows installer) finds the newest
+older `dmeklr-lite-*` folder beside it. It copies in what you added there:
 
 | From the older folder | What it is |
 |---|---|
-| `bin_images/dme`, `bin_images/klr` | your ROM dumps, and `edited/`: the images saved from the code windows |
-| `dme_klr/live/obj/roms/` | `setups.json` (the setups made with *Add new setup*), images loaded with LOAD .mem, edited images not yet saved |
-| `data/` | snapshots and your own regression logs (not the older release's downloaded logs, which belong to it, nor the map-graph cache); skipped when `DMEKLR_TMP` points elsewhere, since then both versions use that folder |
+| `bin_images/dme`, `bin_images/klr` | Your ROM dumps, and `edited/`: the images you saved from the code windows |
+| `dme_klr/live/obj/roms/` | `setups.json` (the setups you made with *Add new setup*), images you loaded with LOAD .mem, and edited images not yet saved |
+| `data/` | Your snapshots and your own regression logs. Not copied: the older release's downloaded logs (they belong to that release) and the map-graph cache. Skipped entirely when `DMEKLR_TMP` is set, because then both versions already use that same folder |
 
 Files the new version already has (its README files, its TEST rows) are
-kept. Edited images that named their base image in the older folder are
-pointed at the copy in the new one. The older folder is not changed:
-delete it once the new version has your images and setups. The terminal
-shows what was copied, and `.upgraded_from` in the new folder records it.
+kept. An edited image that named its base image in the old folder is
+pointed at the copy in the new one. The old folder is not changed. The
+terminal shows what was copied, and `.upgraded_from` in the new folder
+records it.
 
 ##### Copying again or from elsewhere
 
-It runs once. To copy from a folder somewhere else, or again, run one of
-these from the **new** version's folder:
+The copy runs only once. To copy again, or from a folder somewhere else,
+run one of these from the **new** version's folder:
 
 ```sh
-node upgrade_lite.mjs --from ~/Downloads/dmeklr-lite-v1.1.1-macos-arm64
+node upgrade_lite.mjs --from ~/Downloads/dmeklr-lite-v1.1.2-macos-arm64
 node upgrade_lite.mjs --again          # the newest older folder beside it, again
-node upgrade_lite.mjs --dry-run        # only say what it would copy
+node upgrade_lite.mjs --dry-run        # only list what it would copy
 ```
 
-A disassembly workbook you edited by hand (`dme/disassemble`,
-`klr/disassemble`) is not copied: the new version makes its workbooks
+A disassembly workbook you edited by hand (in `dme/disassemble` or
+`klr/disassemble`) is not copied. The new version makes its workbooks
 again from your images, with its own annotations.
 
-Only the new version needs `upgrade_lite.mjs`, so upgrading from v1.1.1
+Only the new version needs `upgrade_lite.mjs`, so upgrading from v1.1.2
 or older works the same way.
 
 #### The release's regression logs and FSTs (optional)
 
 A release can also carry the regression runs it was checked with, as
-separate downloads you take only if you want them: for each ROM pair
-(`1989_stock`, `1986_stock`, `CarPokes_performance`, …) the `.dash.log`s with their run logs and
-reports (about 100–150 MB), and the iverilog runs' FST waveforms for
-GTKWave (about 14 GB, in parts). Any of these gets them:
+separate downloads. You only get them if you ask for them. For each setup
+(`1989_stock`, `1986_stock`, `CarPokes_performance`, …) there are:
 
-* **In the dashboard:** LOAD LOG ▲, **GET RELEASE LOGS** (the logs, not the
-  FSTs; with the bridge running).
-* **The Windows installer** asks after installing (`-Logs` fetches them
-  without asking, `-NoLogs` skips the question).
-* **From a terminal** in the package folder (`py` in place of `python3` on
-  Windows):
+* the `.dash.log`s with their run logs and reports (about 100–150 MB);
+* the iverilog runs' FST waveforms, for GTKWave (about 14 GB, in parts).
+
+Get them in any of these ways:
+
+* **In the dashboard:** open **LOAD LOG ▲** and press **GET RELEASE LOGS**.
+  This gets the logs, not the FSTs. The bridge must be running.
+* **The Windows installer** asks after it installs. `-Logs` fetches them
+  without asking; `-NoLogs` skips the question.
+* **From a terminal** in the package folder (on Windows, use `py` in place
+  of `python3`):
 
   ```sh
-  python3 dme_klr/release_logs.py fetch                  # the logs, every ROM pair
-  python3 dme_klr/release_logs.py fetch --rom 1989_stock # one ROM pair's
+  python3 dme_klr/release_logs.py fetch                  # the logs, every setup
+  python3 dme_klr/release_logs.py fetch --rom 1989_stock # one setup's
   python3 dme_klr/release_logs.py fetch --rom 1989_stock --fst --tests 'cl_ramp_*'   # FSTs of some tests too
   python3 dme_klr/release_logs.py list                   # what the release has
   ```
 
-They go to `data/dme_klr/<rom>/release_v_dash_logs` and
+They go to `data/dme_klr/<setup>/release_v_dash_logs` and
 `release_dash_logs` (FSTs in `release_dash_logs/fst/`), beside your own
-runs, which they never touch. LOAD LOG lists them with the release they
-came from. Fetching another release's replaces them.
+runs. They never touch your own runs. LOAD LOG lists them with the release
+they came from. Fetching another release's logs replaces them.
 
 ### What you need
 
-* **Node.js 18 or newer** from https://nodejs.org (the installer).
-* **Python 3** with pandas, openpyxl, matplotlib and numpy, for the graphs
-  on the MAPS tabs and for listings from edited workbooks (installed into
-  `.venv` by the line above).
-* **bash**, only to rebuild listings from edited workbooks (on Windows, Git
-  Bash or MSYS2). Without it the listings that come with the package are used.
+* **Node.js 18 or newer**, from https://nodejs.org (the installer).
+* **Python 3** with pandas, openpyxl, matplotlib and numpy. These draw the
+  graphs on the MAPS tabs and rebuild listings from edited workbooks. The
+  install lines above put them in `.venv`.
+* **bash**, only to rebuild listings from edited workbooks (on Windows,
+  Git Bash or MSYS2). Without it, the listings that come with the package
+  are used.
 
 ### Starting it
 
-From the package folder:
+1. Open a terminal in the package folder.
+2. Start the bridge:
 
-```sh
-./run_lite.sh          # Windows: run_lite.cmd (or double-click it)
-```
+   ```sh
+   ./run_lite.sh          # Windows: run_lite.cmd (or double-click it)
+   ```
 
-Then open **http://127.0.0.1:8951/?live** in a browser. The dashboard comes
-from the package and connects in live mode. **Ctrl+C** in the terminal stops
-it. On macOS, `run_lite.sh` clears the downloaded-file flag on the package
-folder so the unsigned simulator can run.
+3. Open **http://127.0.0.1:8951/?live** in a browser. The dashboard comes
+   from the package and connects in live mode.
+4. To stop, press **Ctrl+C** in the terminal.
 
-Snapshots and the map-graph cache go to `data/` in the package folder
-(`DMEKLR_TMP` moves them). The package's `README.txt` has the same steps.
+On macOS, `run_lite.sh` clears the "downloaded from the internet" flag on
+the package folder, so that macOS lets the unsigned simulator run.
 
-**The other cars.** The 944 NA, the BMW E30 325i and the 911 Carrera 3.2
-each have their own simulator in the package. Put the car's DME image in
-`bin_images/dme` under the name below, start its bridge in a second
-terminal, and open its page:
+**Where files go.** Snapshots, captured logs, regression logs and the
+map-graph cache go to the `data/` folder in the package. If the
+environment variable `DMEKLR_TMP` is set, lite uses that folder **in place
+of** `data/`. This matters if you also have the developer install: its
+setup often sets `DMEKLR_TMP` in your shell profile, and lite then writes
+into the developer's output folder. To keep lite on its own `data/`
+folder, either remove the `DMEKLR_TMP` line from your shell profile and
+open a new terminal, or start lite with `env -u DMEKLR_TMP ./run_lite.sh`.
+The package's `README.txt` has the same steps.
 
-| Car | DME image in `bin_images/dme` | Start (Windows: `run_lite.cmd ...`) | Open |
+#### The other cars
+
+The 944 NA, the BMW E30 325i and the 911 Carrera 3.2 each have their own
+simulator in the package. Each car's bridge listens on its own port:
+
+| Car | DME image in `bin_images/dme` | Start one car (Windows: `run_lite.cmd ...`) | Open |
 |---|---|---|---|
-| 944 NA | `944NA_DME_28pin.bin` (or `.mem`; from [Rogue Tuning](https://roguetuning.com/diy_free_944_tuning_tools)) | `./run_lite.sh --variant na` | **http://127.0.0.1:8944/?live** |
-| BMW E30 325i (early access) | `BMW_E30_325i_081.bin` (the US car: `BMW_E30_325i_073`, from [ecuconnections](https://www.ecuconnections.com/forum/viewtopic.php?t=25547); the 081 is TunerPro's [`BMW_E30_081.bin`](https://www.tunerpro.net/download/bins/BMW/), renamed) | `./run_lite.sh --variant e30` | **http://127.0.0.1:8325/?live** |
+| 951 | your 951 DME and KLR dumps (see [section 10](#10-rom-images)) | `./run_lite.sh` | **http://127.0.0.1:8951/?live** |
+| 944 NA | `944NA_Rogue88_28pin.bin` (or `.mem`; from [Rogue Tuning](https://roguetuning.com/diy_free_944_tuning_tools)) | `./run_lite.sh --variant na` | **http://127.0.0.1:8944/?live** |
+| BMW E30 325i (early access) | `BMW_E30_325i_081.bin`, the European car. It is TunerPro's [`BMW_E30_081.bin`](https://www.tunerpro.net/download/bins/BMW/), renamed. The US car is `BMW_E30_325i_073`, from [ecuconnections](https://www.ecuconnections.com/forum/viewtopic.php?t=25547) | `./run_lite.sh --variant e30` | **http://127.0.0.1:8325/?live** |
 | 911 Carrera 3.2 (early access) | `911_87USA_082.bin` (the 24-pin chip: `911_84USA_24pin`) | `./run_lite.sh --variant 911` | **http://127.0.0.1:8911/?live** |
 
-These images are known by their names, not their contents, so use these
-names. Each car runs beside the 951 and the others, with its own page,
-snapshots and captures. Sections [12](#12-the-944-na-no-klr),
+The NA, E30 and 911 images are known by their **file names**, not their
+contents, so use exactly these names.
+
+To run these cars:
+
+1. Put each car's DME image in `bin_images/dme` under the name in the
+   table.
+2. Start the cars, in either of two ways:
+   * **Every car at once, in one terminal:**
+
+     ```sh
+     ./run_lite.sh --all          # Windows: run_lite.cmd --all
+     ```
+
+     This starts all four bridges on their own ports: 951 on 8951, 944 NA
+     on 8944, 911 on 8911 and E30 on 8325. Each line of output starts
+     with its car's name, and **Ctrl+C** stops them all. Do not pass
+     `--port` or `--variant` with `--all`.
+   * **One car at a time:** start each car in its own terminal with the
+     command in the table.
+3. Open the car's address from the table. The header names the car, for
+   example **PORSCHE 911 CARRERA 3.2 DME**.
+4. To switch cars, use the **▶ car picker** in the header (its first ▶ arrow).
+   It lists the cars whose bridges are running and moves the page to the
+   one you pick.
+
+Each car has its own page, snapshots, captures and logs. Sections
+[12](#12-the-944-na-no-klr),
 [13](#13-the-porsche-911-carrera-32-early-access) and
 [14](#14-the-bmw-e30-325i-early-access) cover each one.
+
+**After rebuilding the package yourself** (from the developer install,
+with `lite/make_lite.sh`): the rebuild deletes and remakes the package
+folder, `data/` included. Copy your ROM images into the new package's
+`bin_images/dme` and `bin_images/klr` again (the NA, E30 and 911 images
+included) before you start it. See the Developer Manual's
+*The lite package*.
 
 ---
 
@@ -423,158 +530,249 @@ snapshots and captures. Sections [12](#12-the-944-na-no-klr),
 
 ![Setup: browser, Node server and live simulator](manual/setup-overview.png)
 
-Live mode has three parts, all on your computer. The **browser** shows the
-dashboard. The **Node server** (`bridge.mjs`) passes the dashboard's commands,
-ROM loads and snapshot requests to the simulator, streams everything the
-simulator prints back to the page, and serves the disassembly listings and map
-graphs. The **live simulator** (`dme_klr_live`) is the Verilator model of
-the DME and KLR with the closed-loop engine model. Log review needs only the
-browser.
+Live mode has three parts, all on your computer:
+
+* The **browser** shows the dashboard.
+* The **bridge** (`bridge.mjs`, a small Node.js server) passes the
+  dashboard's commands, ROM loads and snapshot requests to the simulator.
+  It streams everything the simulator prints back to the page, and it
+  serves the disassembly listings and the map graphs.
+* The **live simulator** (`dme_klr_live`) is the Verilator model of the DME
+  and KLR, with the closed-loop engine model.
+
+Log review needs only the browser.
 
 ### The dashboard
 
-With `run_lite.sh` running, **http://127.0.0.1:8951/?live** is all you
-need. The published page at **https://whalenlg.github.io/dme-dashboard/**
-also works: press **LIVE** to connect it to the package's bridge. Log review
-on its own needs only a browser; everything the page does with a log happens
-in the browser.
+With `run_lite.sh` running, open **http://127.0.0.1:8951/?live**. That is
+all you need.
 
-The bridge listens only on 127.0.0.1 and only answers pages from
-`whalenlg.github.io`, `localhost` or `127.0.0.1`.
+The published page at **https://whalenlg.github.io/dme-dashboard/** also
+works. Press **LIVE** to connect it to the package's bridge. For log review
+alone, you need only a browser: everything the page does with a log
+happens in the browser.
+
+For safety, the bridge listens only on 127.0.0.1 (your own computer). It
+answers only pages from `whalenlg.github.io`, `localhost` or `127.0.0.1`.
 
 ### Making logs to review
 
 The package runs the regression tests ([Appendix A](#appendix-a-regression-tests))
-on its prebuilt testbench. From the package folder:
+on its prebuilt testbench. You can run them from a terminal or from the
+dashboard.
+
+**From a terminal,** in the package folder:
 
 ```sh
-python3 run_tests.py                  # all of them (--help, --list)
-python3 run_tests.py -j 4 cl_ramp_*   # some, 4 at a time
+python3 run_tests.py                  # all of the 951's tests (--help, --list)
+python3 run_tests.py -j 4 cl_ramp_*   # some of them, 4 at a time
+python3 run_tests.py --variant na     # the 944 NA's tests (also e30, 911)
 ```
 
-Each test is checked (PASS / WARN / FAIL) and writes
-`data/dme_klr/1989_stock/v_dash_logs/<test>.dash.log`; open it in the dashboard.
-Each DME + KLR pair writes in its setup's own folder, named by the setup
-(anything but letters, digits and `_ . + -` becomes `_`): `1989_stock` for
-the default 1989 images, `1986` for the 1986 pair, `CarPokes_performance`
-for the CarPokes one, a saved setup's name for its two images (e.g.
-`My_tune` for *My tune*), otherwise
-the two images' names, `<dme>+<klr>`, e.g. `28PIN_DME_PERFORMANCE+87KLR_951`),
-so runs on different DME + KLR pairs never overwrite each other's logs. Each
-kind of warning a run prints (a PASS's too), and a WARN or FAIL verdict, also
-adds a TEST row to the live page's SNAPSHOTS list
-([section 7](#7-debugging-a-log-at-a-chosen-time)). The package ships one
-row already: `ramp_to_6000_knock` 200 ms before its first knock pulse
-(20009 ms), ready to LOAD without running the test.
+Each test is checked (PASS, WARN or FAIL) and writes a log you can open in
+the dashboard, for example
+`data/dme_klr/1989_stock/v_dash_logs/<test>.dash.log`.
 
-**From the dashboard.** With `run_lite.sh` running, the **RUN REGRESSIONS ▸**
-button in the header (and in the **LOAD LOG** window that opens at start, beside **LIVE SIM**
-and **BROWSE…**) opens a panel that runs `run_tests.py` for you. Pick
-the ROM images every test runs on (the 1989 pair by default, another pair,
-or any DME and KLR image in `bin_images/` or uploaded), and
-the tests by the groups of [Appendix A](#appendix-a-regression-tests) (whole
-groups or single tests), how many run at a time, the snapshot interval and,
-for a quick check, a length to stop each test at. iverilog and the other
-developer-install options are greyed out: the package has only the Verilator
-simulators. While it runs, a bar for each test shows its simulated time
-against its length, with its PASS / WARN / FAIL when it is checked, and bars
-for each group and the full run (simulated seconds done of the total, with
-the time left estimated from each simulator's speed so far, or the last
-run's speed until this one has run long enough to measure). The run goes on when the panel
-is closed (the button shows its %) and stops with **STOP RUN** or when the
-bridge stops.
+**Where the logs go.** Each setup writes into its own folder, so runs on
+different setups never overwrite each other. The folder is named after the
+setup:
 
-**Changing a run as it goes.** While a run is going, **−** / **+** on the
-**THREADS** row change how many tests run at a time here and on each
-regression host (a host can go down to 0: no more tests there), and the
-**CANCEL QUEUED** buttons (all of them, or one test group's, on the group's
-line) and a test's own **✕ CANCEL** (on its line while it waits; press it
-again to confirm) stop tests that haven't started from ever starting; a
-cancelled test isn't in the verdicts. A test already running ends as it
-would have.
+| Setup | Log folder (under `data/dme_klr/`) |
+|---|---|
+| The default 1989 images | `1989_stock` |
+| The 1986 pair | `1986_stock` |
+| The CarPokes Performance pair | `CarPokes_performance` |
+| A setup you saved | its name, for example `My_tune` for *My tune* |
+| Any other DME and KLR pair | the two image names, `<dme>+<klr>`, for example `28PIN_DME_PERFORMANCE+87KLR_951` |
 
-**At most 75% of the cores.** A run never starts more tests at once on a
-machine than 75% of its cores (rounded down, at least 1), here and on each
-regression host, so the machine stays usable. A count asked for above that
-is cut to it, and the run's output says so. `DMEKLR_CORE_PCT` (1-100) in the
-bridge's environment sets another share.
+In a folder name, any character other than letters, digits and `_ . + -`
+becomes `_`. The other cars' logs go under their own folders:
+`data/dme_na/<image>`, `data/dme_911/<image>` and `data/dme_e30/<image>`.
 
-The panel's **MANUAL ↗** and **TUTORIAL VIDEOS ↗** buttons open this manual
-and the tutorial videos page in a new tab.
+**Warnings become TEST rows.** For each kind of warning a run prints (even
+in a test that passed), and for each WARN or FAIL verdict, a TEST row is
+added to the live page's SNAPSHOTS list. A TEST row re-runs the test up to
+that moment in the debugger ([section 7](#7-debugging-a-log-at-a-chosen-time)).
+The package ships with one row already: `ramp_to_6000_knock` 200 ms
+before its first knock pulse (at 20009 ms), ready to LOAD without running
+the test first.
 
-**Pausing a run (to update the software part way).** **PAUSE** on the run
-line starts no more tests; the ones running end as they would, and then the
-run stops with the rest of its tests waiting (the line says *pausing*, then
-*paused*). **KEEP GOING** while it is still pausing takes the pause back. A
-paused run is kept on disk, so you can update the package (or `git pull`)
-and restart the bridge: the panel then shows the paused run with **RESUME**,
-which runs only the tests that hadn't been checked, with the same options and
-thread counts, and keeps the earlier verdicts; **DISCARD** forgets it (a new
-**START** does too). If the bridge is stopped while a run is going, that run
-can be resumed the same way; the tests it was running then run again.
+#### RUN REGRESSIONS: running tests from the dashboard
 
-**Regression hosts.** Other machines on the same LAN can take some of the
-tests. On each one, unpack the same lite package (or a developer install of
-the same software) and start it with
-`./run_lite.sh --listen 0.0.0.0 --token <secret>` (Windows:
-`run_lite.cmd --listen 0.0.0.0 --token <secret>`). Then, in the panel's
-**REGRESSION HOSTS** box, add it with **ADD REGRESSION HOST**: its host name
-or IP address, port (8951), the most tests it may run at once, and the
-token. The panel shows each host as ✓ (same software, with its version, and
-its CPUs) or ✗ and why, and this machine's version beside *here*; the
-software check uses the package's `VERSION.txt`, so a different package is
-refused. The check is against the software the host's bridge is running, not
-the files on its disk: a host whose files were updated after its bridge
-started (a new package unpacked over it, or a `git pull`) shows ✗ *its bridge is out of date: it runs … but its files are …
-(pulled, not restarted): restart its bridge* and takes no tests until it is
-restarted. When it is this machine's bridge, the box says **⚠ this bridge
-still runs <version>: restart it**. The run spreads the tests over this machine and every ✓
-host (**spread the tests over these hosts too** turns that off for a run).
-A host's tests send their progress and logs back here, so the bars,
-verdicts, snapshots and summary are the same as for local ones, and each
-test shows the host it ran on. On the host, each test runs in its own folder,
-`$DMEKLR_TMP/dme_klr/remote_jobs/<id>`, deleted once its logs have been
-fetched, so the host's own logs are never overwritten. The logs come back
-in 64 KB pieces, each on a new connection, and a piece that stalls is asked
-for again (up to 5 times). A test whose logs still won't come back is run
-again elsewhere; the host keeps getting tests until that has happened 3
-times. If a host stops answering, its test goes back
-in the queue and the host gets no more tests that run. The hosts and their
-tokens are remembered on this machine. A bridge started with `--listen`
-answers other machines only for running tests, only from private LAN
-addresses and only with the token; it is not meant for the internet.
+With `run_lite.sh` running, the **RUN REGRESSIONS ▸** button opens a panel
+that runs `run_tests.py` for you. The button is in the header, and also in
+the **LOAD LOG** window that opens at start (beside **LIVE SIM** and
+**BROWSE…**).
 
-A host needs no ROM images of its own (a lite package ships none): before
-each test is sent, the host is asked for the run's DME and KLR images by
-their SHA-256, and any it doesn't have are sent to it first, uploads, edited
-images and setups included. An image the host already has (same bytes) isn't
-sent again; the host keeps them in `$DMEKLR_TMP/regress_roms`. With any
-image other than the default, the default 1989 image is offered too (when
-this machine has it): a lite host takes its debugger tables when no
-disassembly workbook describes the picked image. After updating to a version
-that sends images this way, restart each host's bridge: until it is
-restarted the host shows ✗ *its bridge is out of date* and takes no tests.
+**RUN REGRESSIONS works for every car.** On the 951's page it runs the
+951's tests. On the 944 NA, E30 and 911 pages it runs that car's tests,
+each on the car's own prebuilt testbench (`run_tests.py --variant`). Any
+image works, including images you uploaded. A lite package can also act as
+a regression host for every car (see below).
 
-Every log, the full `.log` and the `.dash.log`, starts with a header line
-saying what made it:
+To start a run:
 
-    LOG: [HEADER] format=2 version=v1.1.1 commit=<hash> sim=verilator dme=<rom> klr=<rom>
+1. Pick the ROM images every test runs on: the 1989 pair (the default),
+   another built-in pair, or any DME and KLR image in `bin_images/` or that
+   you uploaded.
+2. Pick the tests. They are listed in the groups of
+   [Appendix A](#appendix-a-regression-tests). Tick whole groups or single
+   tests.
+3. Set how many tests run at a time, the snapshot interval and, for a
+   quick check, an optional length to stop each test at.
+4. Press **START RUN**.
 
-`format` is the log format (the shape of the lines the tools read), then the
-software version and git commit that ran the test, the simulator (Verilator
-or iverilog) and the ROM images. In a `.dash.log` the ROM images follow with
-their content hash (`DME: [ROM] <file> sha=<hash>`). The dashboard shows the
-software and simulator in the header beside the ROMs, and uses the ROM lines
-to fetch the right map graphs.
+The iverilog options and the other developer-install options are greyed
+out, because the package has only the Verilator simulators.
 
-A log in an older format, or one from before the header (format 1), loads
-with a ⚠ **OLD LOG FORMAT** note in the header; `validate_dash_log.py`,
-`check_capture_log.py` and `compare_sim_logs.py` warn the same way. The
-bridge brings the logs in `$DMEKLR_TMP/dme_klr` up to date when it starts:
-a log from before the header gets one, with `version=unknown` (the log
-never said) and `upgraded=<the version that added it>`. To do it by hand, or
-for logs elsewhere: `python3 dme_klr/log_format.py upgrade [<log or
-folder> ...]` (`--dry-run` lists what it would change).
+While a run is going:
+
+* Each test has a bar that shows its simulated time against its length,
+  then its PASS, WARN or FAIL.
+* Each group, and the whole run, has a bar of simulated seconds done out
+  of the total, with an estimate of the time left. The estimate comes from
+  each simulator's speed so far, or from the last run's speed until this
+  run has gone long enough to measure.
+* You can close the panel. The run goes on, and the button shows its
+  percentage. **STOP RUN** stops it, and so does stopping the bridge.
+
+**Changing a run as it goes:**
+
+* **THREADS −** / **+** changes how many tests run at a time, on this
+  machine and on each regression host. A host can go down to 0, which
+  sends it no more tests.
+* **CANCEL QUEUED** stops tests that have not started yet: all of them, or
+  one group's (on the group's line).
+* **✕ CANCEL** on a waiting test's line stops that one test. Press it again
+  to confirm.
+
+A cancelled test is left out of the verdicts. A test that is already
+running always finishes.
+
+**At most 75% of the cores.** A run never runs more tests at once on a
+machine than 75% of its CPU cores (rounded down, and at least 1). This
+holds here and on each regression host, so the machines stay usable. If
+you ask for more, the count is cut to that limit and the run's output says
+so. To use a different share, set `DMEKLR_CORE_PCT` (1 to 100) in the
+bridge's environment.
+
+**MANUAL ↗** and **TUTORIAL VIDEOS ↗** in the panel open this manual and
+the tutorial videos page in a new tab.
+
+**Pausing a run** (for example, to update the software part way):
+
+1. Press **PAUSE** on the run line. No more tests start. The tests already
+   running finish, and then the run stops with the rest still waiting. The
+   line says *pausing*, then *paused*. Press **KEEP GOING** while it is
+   still pausing to cancel the pause.
+2. The paused run is saved to disk. You can now update the package (or
+   `git pull`) and restart the bridge.
+3. Open the panel again. It shows the paused run with **RESUME**. RESUME
+   runs only the tests that had not been checked, with the same options
+   and thread counts, and keeps the earlier verdicts. **DISCARD** (or a new
+   **START**) forgets the paused run instead.
+
+If the bridge stops while a run is going, you can resume that run the same
+way. The tests that were running then run again.
+
+#### Regression hosts: using other machines
+
+Other machines on the same local network (LAN) can run some of the tests.
+Each such machine is a **regression host**.
+
+To set one up:
+
+1. On the other machine, unpack the same lite package (or a developer
+   install of the same software).
+2. Start it so that it accepts tests from the network, with a secret
+   token of your choice:
+
+   ```sh
+   ./run_lite.sh --listen 0.0.0.0 --token <secret>          # one car
+   ./run_lite.sh --all --listen 0.0.0.0 --token <secret>    # every car
+   ```
+
+   (Windows: `run_lite.cmd` with the same options.)
+3. On your own machine, in the panel's **REGRESSION HOSTS** box, press
+   **ADD REGRESSION HOST** and give the host's name or IP address, its port
+   (8951 for the 951, or that car's port), the most tests it may run at
+   once, and the token.
+
+The panel then shows each host as ✓ or ✗:
+
+* **✓** means it runs the same software. The panel shows its version and
+  CPU count. This machine's own version is shown beside *here*.
+* **✗** gives the reason. A different package (by its `VERSION.txt`) is
+  refused.
+* **✗ *its bridge is out of date ... restart its bridge*** means the files
+  on the host were updated (a new package unpacked over it, or a
+  `git pull`), but its bridge is still running the old software. The check
+  is on the software the bridge runs, not the files on disk. Restart the
+  host's bridge; until then it takes no tests. When this happens to your
+  own bridge, the box says **⚠ this bridge still runs <version>: restart
+  it**.
+
+A run spreads its tests over this machine and every ✓ host. To keep a run
+on this machine alone, untick **spread the tests over these hosts too**.
+
+How hosts work:
+
+* A host's tests send their progress and logs back here, so the bars,
+  verdicts, snapshots and summary look the same as for local tests. Each
+  test shows the host it ran on.
+* On the host, each test runs in its own folder,
+  `$DMEKLR_TMP/dme_klr/remote_jobs/<id>`, which is deleted once its logs
+  have been copied back. So the host's own logs are never overwritten.
+* Logs come back in 64 KB pieces. A piece that stalls is asked for again,
+  up to 5 times. If a test's logs still do not come back, the test runs
+  again elsewhere; a host is dropped after this has happened 3 times.
+* If a host stops answering, its test goes back in the queue and that host
+  gets no more tests for the rest of the run.
+* This machine remembers the hosts and their tokens.
+* A bridge started with `--listen` is not meant for the internet. It
+  answers other machines only to run tests, only from private LAN
+  addresses, and only with the token.
+
+**A host needs no ROM images of its own** (a lite package ships none).
+Before each test, this machine asks the host which of the run's DME and
+KLR images it already has (by their SHA-256 checksum) and sends any that
+are missing, including uploads, edited images and setups. The host keeps
+them in `$DMEKLR_TMP/regress_roms`, so an image is sent only once. When the
+run uses an image other than the default, the default 1989 image is sent
+too (if this machine has it): a lite host uses its debugger tables when no
+disassembly workbook describes the picked image. After you update to a
+version that sends images this way, restart each host's bridge. Until then
+the host shows ✗ *its bridge is out of date* and takes no tests.
+
+#### What a log records
+
+Every log (the full `.log` and the `.dash.log`) starts with a header line
+that says what made it:
+
+    LOG: [HEADER] format=2 version=v1.1.2 commit=<hash> sim=verilator dme=<rom> klr=<rom>
+
+| Field | Meaning |
+|---|---|
+| `format` | The log format: the shape of the lines the tools read |
+| `version`, `commit` | The software version and git commit that ran the test |
+| `sim` | The simulator: Verilator or iverilog |
+| `dme`, `klr` | The ROM images |
+
+In a `.dash.log`, the ROM lines follow with each image's content hash
+(`DME: [ROM] <file> sha=<hash>`). The dashboard shows the software and
+simulator in the header beside the ROMs, and uses the ROM lines to fetch
+the right map graphs.
+
+**Older logs.** A log in an older format, or from before the header was
+added (format 1), still loads. The header then shows a ⚠ **OLD LOG
+FORMAT** note, and `validate_dash_log.py`, `check_capture_log.py` and
+`compare_sim_logs.py` warn the same way. When the bridge starts, it brings
+the logs in `$DMEKLR_TMP/dme_klr` up to date: a log with no header gets one,
+with `version=unknown` (the log never said) and
+`upgraded=<the version that added it>`. To do this by hand, or for logs
+somewhere else, run
+`python3 dme_klr/log_format.py upgrade [<log or folder> ...]`
+(`--dry-run` lists what it would change).
 
 ---
 
@@ -588,25 +786,28 @@ folder> ...]` (`--dry-run` lists what it would change).
   **LOAD LOG**, **MANUAL ↗**, which opens this manual in a new tab, and
   **TUTORIAL VIDEOS ↗**, which opens the tutorial videos page in
   a new tab.
-* **Tab rows.** Row 1 holds the DME tabs, row 2 the KLR tabs, and row 3 holds
-  **TIMELINE** (DME and KLR together). Each CPU's row starts with OVERVIEW,
-  **CODE** and **PERF** (the time spent in each routine, see
-  [Performance](#performance-time-in-each-routine)). CODE works in live mode
-  only and is grayed out in log review; PERF shows a log's routine profile,
-  and is grayed out for a log that has none. In live mode every tab opens in
-  its own window (**↗**).
-* **Scrubber** (log review). It sits under the tabs and stays at the top as
-  you scroll. DME tabs step through the DME snapshots. KLR tabs (OVERVIEW,
-  PORTS, IRAM, CHARTS, RPM CHARTS, PHASE, DIAG) have their own blue KLR
-  scrubber that steps through KLR events. KLR MAPS and KLR RPM MAPS follow the
-  DME scrubber.
+* **Tab rows.** Row 1 holds the DME tabs and row 2 the KLR tabs. Row 3
+  holds **TIMELINE**, which shows the DME and KLR together.
+  * Each CPU's row starts with **OVERVIEW**, **CODE** and **PERF**.
+  * **CODE** (the code debugger) works only in live mode. It is greyed out
+    in log review.
+  * **PERF** shows the time spent in each routine (see
+    [Performance](#performance-time-in-each-routine)). It is greyed out for
+    a log that has no routine profile.
+  * In live mode, every tab opens in its own window (**↗**).
+* **Scrubber** (log review only). The scrubber is the time slider under the
+  tabs. It stays at the top of the page as you scroll.
+  * The DME tabs step through the DME snapshots.
+  * The KLR tabs (OVERVIEW, PORTS, IRAM, CHARTS, RPM CHARTS, PHASE, DIAG)
+    have their own blue KLR scrubber, which steps through KLR events.
+  * KLR MAPS and KLR RPM MAPS follow the DME scrubber.
 
 ### The tabs
 
 | Tab | Shows |
 |---|---|
-| **DME OVERVIEW** | Tiles for engine speed, fuel pulse, dwell, lambda correction, accel enrichment, AFM, TPS state, coolant, air temp, battery, load index, ISV step, estimated AFR, ICV PWM and the overload timer, each with the run's min and max. Below them are all the key registers, among them the FQS and altitude plug ADC inputs, and the control flags, starting with CODE_PLUG (the T0 pin, the region code plug) (hover a flag for its description, which names the region) |
-| **DME PORTS** | P1, P2 and P3 pin by pin. The three boxes line up at the top, each headed by the port's hex and binary value (a dimmed `0x--` when the log has no port values; hover a cut-off heading for its full text). Only some snapshots carry the port bytes, so between them the last values are held instead of blinking to `?` |
+| **DME OVERVIEW** | Tiles for engine speed, fuel pulse, dwell, lambda correction, acceleration enrichment, AFM, TPS state, coolant, air temperature, battery, load index, ISV step, estimated AFR, ICV PWM and the overload timer. Each tile shows the run's minimum and maximum. Below the tiles are the key registers (including the FQS and altitude plug ADC inputs) and the control flags. The flags start with CODE_PLUG (the T0 pin, the region code plug). Hover a flag for its description |
+| **DME PORTS** | P1, P2 and P3, pin by pin. Each port's box is headed by its value in hex and binary (a dimmed `0x--` when the log has no port values; hover a cut-off heading for its full text). Only some snapshots carry the port values, so the last values are held between them |
 | **DME IRAM** | All 128 bytes of internal RAM, colour-coded by group, with sub-tabs (ADC, fuel/load, ignition, lambda, flags, RPM/crank, enrich/ISV). Hover a byte for its name and meaning. On **ENRICH/ISV** the ISV's high/low byte pairs are one 16-bit row each (hex, decimal and both bytes in binary): ISV on-time `41h:42h`, ISV off-time `45h:44h` and the ISV integral `7Eh:7Dh` |
 | **DME CHARTS** | RPM, load index, AFM, TPS, injector pulse, lambda correction, ignition advance and its target, ISV, ICV duty, dwell, coolant, FQS and the overload timer against time |
 | **DME RPM CHARTS** | The same series as scatter plots against engine speed |
@@ -630,78 +831,104 @@ folder> ...]` (`--dry-run` lists what it would change).
 
 ### Opening a log
 
-Press **LOAD LOG ▲**. The dialog opens by itself when no log is loaded. Open
-a log in any of three ways; each one loads it straight away:
+Press **LOAD LOG ▲**. The dialog also opens by itself when no log is
+loaded. Open a log in any of three ways. Each one loads the log straight
+away.
 
-* **Regression logs list.** With the bridge running (`dme_klr/live/bridge.mjs`),
-  the dialog lists every `.dash.log` from the regression runs, from each ROM
-  pair's folder (`$DMEKLR_TMP/dme_klr/<rom>/`: `1989_stock`, `1986_stock`, `CarPokes_performance`, …):
-  **Verilator** runs (`v_dash_logs`, from `v_run_dashboard_tests.sh` or
-  `run_tests.py`) in blue and **iverilog** runs (`dash_logs`, from
-  `run_dashboard_tests.sh`) in orange, with the **ROM** folder each came
-  from (**older** for logs from before the per-ROM folders). Logs fetched
-  from a release ([The release's regression logs](#the-releases-regression-logs-and-fsts-optional))
-  show the release tag after the simulator, and **Include release logs**
-  hides them. **GET RELEASE LOGS** under the list fetches this version's.
-  Click a row to open that log.
-  * Type in the **filter** box to narrow the list. Every word must match the
-    test name, simulator or ROM folder, so `cl verilator 1986_stock` finds the
-    Verilator closed-loop runs on the 1986 images.
-  * **Include Verilator logs**, **Include iverilog logs** and **Include Live
-    logs** hide each kind. **Live** logs (purple) are the captures from live
-    mode ([Capturing a log](#capturing-a-log), in `<rom>/live_dash_logs`). All
-    three are checked each time the dialog opens.
+**1. From the regression logs list.** With the bridge running, the dialog
+lists every `.dash.log` from the regression runs, from each setup's folder
+(`$DMEKLR_TMP/dme_klr/<setup>/`: `1989_stock`, `1986_stock`,
+`CarPokes_performance`, …). Click a row to open that log.
 
-    ![LOAD LOG listing a capture as a Live log](manual/load-log-live.png)
+* **Verilator** runs (in `v_dash_logs`, from `run_tests.py`) are blue.
+  **iverilog** runs (in `dash_logs`, from the developer install) are
+  orange. **Live** logs, the captures from live mode
+  ([Capturing a log](#capturing-a-log), in `<setup>/live_dash_logs`), are
+  purple.
+* The **ROM** column names the setup folder each log came from. **older**
+  marks logs from before the per-setup folders.
+* Logs fetched from a release
+  ([The release's regression logs](#the-releases-regression-logs-and-fsts-optional))
+  show the release tag after the simulator. **GET RELEASE LOGS**, under the
+  list, fetches this version's.
+* To narrow the list, type in the **filter** box. Every word must match the
+  test name, simulator or setup folder. For example,
+  `cl verilator 1986_stock` finds the Verilator closed-loop runs on the
+  1986 images.
+* **Include Verilator logs**, **Include iverilog logs** and **Include Live
+  logs** show or hide each kind. All three are ticked each time the dialog
+  opens. **Include release logs** shows or hides the logs fetched from a
+  release.
 
-  * Click a column heading (**Test**, **Simulator**, **ROM**, **Modified**, **Size**)
-    to sort by it, and click it again to reverse. The list starts newest first.
-  * Without the bridge, the dialog says how to start it in place of the list.
-* **BROWSE…** opens your computer's file dialog. Browsers can't choose the
-  folder it starts in. It opens in the last folder you used, so after you
-  browse to `v_dash_logs` once it usually opens there again.
-* **Drag and drop** a `.dash.log` onto the dialog.
+  ![LOAD LOG listing a capture as a Live log](manual/load-log-live.png)
+
+* Click a column heading (**Test**, **Simulator**, **ROM**, **Modified**,
+  **Size**) to sort by it. Click it again to reverse the order. The list
+  starts with the newest first.
+* Without the bridge, the dialog shows how to start it in place of the
+  list.
+
+**2. BROWSE…** opens your computer's file dialog. Browsers cannot choose
+the folder it starts in, but it opens in the last folder you used. So once
+you have browsed to `v_dash_logs`, it usually opens there again.
+
+**3. Drag and drop** a `.dash.log` onto the dialog.
 
 ![Load log dialog](manual/load-log-modal.png)
+
+Only `.dash.log` files load. The file dialog can filter only on the last
+part of a name, so it shows every `.log` file; any other file you pick or
+drop is refused with a red note. The header then shows the file name. For a
+log from the list it also shows the folder and simulator, for example
+`89/v_dash_logs/warm_idle_5s.dash.log (Verilator)`.
+
+The page opens at the **end** of the run, so you can scrub back from
+there. Combined DME+KLR logs, DME-only logs and older formats all load the
+same way.
+
+**From a URL.** Add `?log=<url>` to the page address to open a log from a
+URL. For example,
+`http://localhost:5173/dme-dashboard/?log=/dme-dashboard/dash_logs/warm_idle_5s.dash.log`
+works when the file is in the dashboard's `public/dash_logs/` and you run
+`npm run dev`. Any URL the browser may fetch works. A log on another server
+needs that server to allow cross-origin requests (CORS).
+
+Loading a log while you are connected to the simulator leaves live mode.
+The simulator is paused and keeps its state; press **LIVE** to reconnect.
 
 #### Comparing two logs
 
 ![COMPARE LOGS: an iverilog and a Verilator run of warm_idle_5s](manual/compare-logs.png)
 
-**COMPARE LOGS** in the **LOAD LOG** window opens a window over it with two
-lists of the regression logs, **A** and **B**, each with its own **filter**
-box. Click a column heading (**Test**, **Simulator**, **ROM**, **Modified**)
-to sort by it, and click it again to reverse. Pick a log in each list
-(picking one also picks the same test's log from the other simulator on the
-other side, when there is one) and press **COMPARE**: the bridge runs `compare_sim_logs.py` on the two (A as its
-iverilog side, B as its Verilator side) and the window shows its verdict
-(**MATCH**, **NEAR-MATCH**, **NOTE**, **DIFF** or **ERROR**) and issues, then
-a chart for each `[STATUS]` / `[DS]` field over time. A tab per CPU says how
-many of its fields differ; **A AND B** plots both logs' values and **B − A**
-their difference, with the rows where the difference counts shaded.
-**Only fields that differ** (ticked to start with) hides the rest. The
-charts share one time axis and one hover line, and **filter fields** narrows
-them. **SWAP A ⇄ B** swaps the two, **OPEN A** / **OPEN B** opens that log on
-the dashboard, and **CLOSE ✕** (or **Esc**) goes back to **LOAD LOG**.
+**COMPARE LOGS** shows how two runs of a test differ, field by field.
 
-Only `.dash.log` files load from disk. The file dialog can filter only on the
-last extension, so it shows every `.log`; any other file you pick or drop is
-refused with a red note. The header shows the file name, and for a log from
-the list also its folder and simulator, e.g.
-`89/v_dash_logs/warm_idle_5s.dash.log (Verilator)`.
+1. In the **LOAD LOG** window, press **COMPARE LOGS**. A window opens with
+   two lists of the regression logs, **A** and **B**. Each has its own
+   **filter** box, and you can sort each by clicking a column heading
+   (**Test**, **Simulator**, **ROM**, **Modified**).
+2. Pick a log in each list. Picking a log on one side also picks the same
+   test's log from the other simulator on the other side, if there is one.
+3. Press **COMPARE**. The bridge runs `compare_sim_logs.py` on the two logs,
+   with A as the iverilog side and B as the Verilator side.
 
-The page opens at the **end** of the run, so both scrubbers can go back from
-there. Combined DME+KLR logs, DME-only logs and the older formats all load
-the same way.
+The window then shows:
 
-You can also open a log from a URL with `?log=<url>`, for example
-`http://localhost:5173/dme-dashboard/?log=/dme-dashboard/dash_logs/warm_idle_5s.dash.log`
-when the file sits in the dashboard's `public/dash_logs/` and you run
-`npm run dev`. Any URL the browser may fetch works, so a log on another server
-needs that server to allow cross-origin requests.
+* the verdict (**MATCH**, **NEAR-MATCH**, **NOTE**, **DIFF** or **ERROR**)
+  and the issues found;
+* a chart over time for each `[STATUS]` and `[DS]` field. A tab for each
+  CPU says how many of its fields differ.
 
-Loading a log while connected to the simulator leaves live mode. The sim is
-paused and keeps its state, and **LIVE** reconnects to it.
+Controls:
+
+| Control | Does |
+|---|---|
+| **A AND B** | Plots both logs' values |
+| **B − A** | Plots their difference, with the rows where the difference counts shaded |
+| **Only fields that differ** | Hides the other fields (ticked at the start) |
+| **filter fields** | Narrows the charts by name. All charts share one time axis and one hover line |
+| **SWAP A ⇄ B** | Swaps the two logs |
+| **OPEN A** / **OPEN B** | Opens that log in the dashboard |
+| **CLOSE ✕** (or **Esc**) | Goes back to **LOAD LOG** |
 
 ### Moving through the run
 
@@ -744,19 +971,24 @@ Start `run_lite.sh` (section 1), then do one of these:
 * open the page with `?live`, or `?live=<bridge url>` for a bridge on
   another port
 
-While connected the button reads **● LIVE** and `?live` stays in the address
-bar, so a reload reconnects. On connecting, the bridge replays the run so far,
-so the charts are complete even if you open the page late. If the bridge isn't
-running you see **● OFFLINE** and a red note telling you how to start it.
+While connected, the button reads **● LIVE** and `?live` stays in the
+address bar, so reloading the page reconnects. When you connect, the bridge
+sends the run so far, so the charts are complete even if you open the page
+late. If the bridge is not running, you see **● OFFLINE** and a red note
+that tells you how to start it.
+
+When more than one car's bridge is running (for example after
+`./run_lite.sh --all`), the **▶ car picker** in the header switches the
+page to another running car.
 
 > **Note:** Page load errors have been observed in this version. Reloading
 > the page resolves the issue and updates to the current running state.
 
-A browser keeps at most 6 connections open to the bridge, and each
-dashboard tab or window (the main page and every ↗ window) holds one. With
-too many open, a tab's **RUN** or **PAUSE** waits for a connection that never
-frees. After 4 s without an answer the page says so: close the other
-dashboard tabs and windows, then reload.
+**Too many windows.** A browser keeps at most 6 connections open to one
+bridge, and each dashboard tab or window (the main page and every ↗ window)
+uses one. With too many open, **RUN** or **PAUSE** in a tab waits for a
+connection that never comes free. After 4 s without an answer, the page
+tells you. Close the other dashboard tabs and windows, then reload.
 
 ![Live mode main page](manual/live-main.png)
 
@@ -770,7 +1002,7 @@ dashboard tabs and windows, then reload.
 | `stopped: …` | Why it stopped: `start`, `pause`, `until`, `step`, a breakpoint (with its condition and the value it saw) or a warning |
 | **▶ RUN / ⏸ PAUSE** | Free-run and stop |
 | **↺ RESTART** | Kill the sim and start again at t=0 on the loaded ROM images. Breakpoints (with their conditions) stay set |
-| **RESOLUTION** *ms* | Simulated time between the snapshots that make the live stats and charts, 1 to 10000 ms (the build's own, normally 100 ms, until you change it). Type a value and press **Enter** (or click away); **Esc** cancels. Smaller is finer but slows the sim and keeps less history. It stays through restarts and snapshot loads. Greyed out on a simulator built before this setting: rebuild it (`./build_live.sh`) |
+| **RESOLUTION** *ms* | How often, in simulated time, the simulator sends the values behind the live stats and charts: 1 to 10000 ms (normally 100 ms until you change it). Type a value and press **Enter** (or click away); **Esc** cancels. A smaller value gives finer charts, but slows the simulator and keeps less history. The setting stays through restarts and snapshot loads. It is greyed out on a simulator built before this setting existed: rebuild it (`./build_live.sh`) |
 | *name* **💾 CAPTURE LOG** | Save the run so far as a log in the regression tests' format (`<rom>/live_dash_logs/<name>.dash.log`, listed in **LOAD LOG** as **Live**), with basic checks on it (see [Capturing a log](#capturing-a-log)). Works when paused, greyed out while running. Pressed at t=0 it arms the capture, which saves by itself the next time the sim stops |
 | **✕ DISCONNECT** | Leave live mode. The sim keeps running in the bridge |
 
@@ -781,18 +1013,25 @@ Step, RUN TO and breakpoints are in the **DME CODE** and **KLR CODE** windows
 
 ![A capture with its checks under the run bar](manual/live-capture-log.png)
 
-**💾 CAPTURE LOG** saves everything the sim has sent since t=0 (or since the
-snapshot it was loaded from) as a log in the regression tests' format, in the
-ROM pair's folder: `$DMEKLR_TMP/dme_klr/<rom>/live_dash_logs/<name>.dash.log`,
-plus `<name>.log.gz` with every line the sim printed. Type a name in the box
-beside the button, or leave it empty for `live_<date>-<time>`; a name already
-used gets `-2`, `-3`, ... The log always starts at t=0, so you can capture
-whenever the sim is paused; it is greyed out while running.
+**💾 CAPTURE LOG** saves the live run as a log you can review later, in the
+same format as the regression tests' logs.
 
-Pressed at t=0, before anything has run, the button **arms** the capture
-instead: the run bar shows **● ARMED: <name>** (**✕** cancels it), and the log
-from t=0 is saved by itself the next time the sim stops: a PAUSE, a
-breakpoint, RUN TO or a full history. It stays armed through a RESTART.
+1. Pause the simulator. (The button is greyed out while it runs.)
+2. Type a name in the box beside the button, or leave it empty for
+   `live_<date>-<time>`. A name already used gets `-2`, `-3`, …
+3. Press **💾 CAPTURE LOG**.
+
+The capture holds everything the simulator has sent since t=0 (or since the
+snapshot it was loaded from). It goes in the setup's folder:
+
+* `$DMEKLR_TMP/dme_klr/<setup>/live_dash_logs/<name>.dash.log`, the log;
+* `<name>.log.gz` beside it, with every line the simulator printed.
+
+**Arming a capture.** If you press the button at t=0, before anything has
+run, it **arms** the capture instead. The run bar shows
+**● ARMED: <name>** (**✕** cancels it). The log from t=0 is then saved by
+itself the next time the simulator stops: on a PAUSE, a breakpoint, RUN TO
+or a full history. It stays armed through a RESTART.
 
 ![CAPTURE LOG armed at t=0](manual/live-capture-armed.png)
 
@@ -813,13 +1052,16 @@ never lists a cut-off capture.
 
 ![HISTORY FULL: the sim paused with the whole run still held](manual/live-history-full.png)
 
-The bridge holds the last 500,000 lines of the run, about 22 simulated
-minutes at idle and less at high RPM, and that is the most a capture can
-hold. When it fills, the bridge pauses the sim and a **HISTORY FULL · PAUSED**
-box offers **💾 CAPTURE LOG**, which saves the whole run from t=0 before any
-of it is lost, and **▶ CONTINUE (EARLIEST DATA LOST)**, which runs on and
-drops the oldest half of the history. A capture after that warns that its
-start is missing. The next time the history fills, the sim pauses again.
+**When the history is full.** The bridge holds the last 500,000 lines of
+the run: about 22 simulated minutes at idle, and less at high RPM. That is
+the most a capture can hold. When it fills, the bridge pauses the simulator
+and a **HISTORY FULL · PAUSED** box offers two choices:
+
+* **💾 CAPTURE LOG** saves the whole run from t=0 before any of it is lost.
+* **▶ CONTINUE (EARLIEST DATA LOST)** runs on and drops the oldest half of
+  the history. A capture made after that warns that its start is missing.
+
+The next time the history fills, the simulator pauses again.
 
 **ROM IMAGES**: the image in each EPROM and the disassembly workbook its
 listing comes from. See [section 10](#10-rom-images).
@@ -835,7 +1077,7 @@ comes out of the torque balance.
 | Input | Drives | Notes |
 |---|---|---|
 | THROTTLE (TPS) | Throttle command | 0x28 idle, 0x72 ≈ 3000 rpm, 0xD8 ≈ 6400 rpm |
-| RPM | Engine speed | **auto** = torque-balance model. Untick to pin a value. At start (and after **↺ RESTART**) the engine turns from 0 rpm and ramps to 840 over the first 1 s of sim time, even with RPM pinned, so the DME sees a real cranking speed; then it holds 840 until the firmware reports EngineSync |
+| RPM | Engine speed | **auto** = the torque-balance model. Untick it to pin a value. At start (and after **↺ RESTART**), the engine always ramps from 0 to 840 rpm over the first simulated second, even with RPM pinned, so the DME sees a real cranking speed. It then holds 840 rpm until the firmware reports EngineSync |
 | AFM (ch0) | DME ADC ch0 | **auto** follows the throttle |
 | BOOST MAP (KLR ch4) | KLR MAP ADC | **auto** = MAP model. Pinned values are capped at 0xF5 (≈ +16 psi) because the KLR adds 10 and anything higher wraps to vacuum |
 | FQS (ch7) | Fuel-quality switch position 0-7 | Also scales the model's fuel energy, as the FQS tests do |
@@ -904,14 +1146,16 @@ its own** instead of below the header. You can arrange the overview, charts,
 timeline and both code debuggers across your screens while the sim runs.
 
 * Allow pop-ups for the page. If the browser blocks one, the page tells you.
-* The windows share the page's single connection to the bridge, so they all
-  show the same run. Each has its own scrubber under the title bar and its
-  own **FOLLOW** checkbox at the right of it. Ticked (the default), the
-  window keeps its scrubber and chart cursor on the newest data. Untick it,
-  or move that window's scrubber, play it back or click a point on one of its
-  charts, and that window stays where it is while the sim and the other
-  windows run on; its title then says `held at t=… ms`. Tick it again to jump
-  back to the newest data.
+* The windows share the page's single connection to the bridge, so they
+  all show the same run.
+* Each window has its own scrubber under the title bar, with a **FOLLOW**
+  checkbox at its right.
+  * **FOLLOW ticked** (the default): the window keeps its scrubber and chart
+    cursor on the newest data.
+  * **Held:** untick FOLLOW, move the window's scrubber, play it back, or
+    click a point on one of its charts. That window then stays at that
+    time while the simulator and the other windows run on. Its title says
+    `held at t=… ms`. Tick FOLLOW again to jump back to the newest data.
 * Clicking a tab button again brings its window to the front. Closing the main
   page closes them all. A window that hits an error shows it there, with
   **TRY AGAIN**, and the rest keep working.
@@ -1034,31 +1278,44 @@ is running:
    EPROM in place, so the CPU keeps its PC and RAM and runs the new code from
    its next instruction. Nothing restarts.
 
-The listing is decoded again from the edited instruction, so the mnemonic and
-operands follow the new bytes, and when the instruction gets longer or
-shorter the rows after it re-flow until the code lines up with the listing
-again. Edited rows are marked with an amber **✎**, and their bytes are amber
-where they differ from the image as loaded; hover them for the original
-bytes. Decoded rows use the workbook's labels and register names where it
-has them, and plain addresses (`0x1008`) elsewhere. A KLR `call`/`jmp` is
-decoded in the 2K bank it sits in.
+After an edit:
 
-Edits add up and stay through **↺ RESTART** (the sim boots on the edited
-image). **↶** on an edited row puts that row's original bytes back;
-**REVERT ALL** in the listing header puts back the image as it was loaded.
-Loading another image (**LOAD .mem**, a setup or a snapshot) drops the edits.
+* The listing is decoded again from the edited instruction, so the
+  mnemonic and operands match the new bytes. If the instruction got longer
+  or shorter, the rows after it re-flow until the code lines up with the
+  listing again.
+* Edited rows are marked with an amber **✎**. Their bytes are amber where
+  they differ from the image as loaded; hover them to see the original
+  bytes.
+* Decoded rows use the workbook's labels and register names where it has
+  them, and plain addresses (`0x1008`) elsewhere. A KLR `call` or `jmp` is
+  decoded in the 2K bank it sits in.
 
-**Modified images.** While an image has edits, its name shows in **red with
-(modified)** everywhere an image name appears: the ROM IMAGES row, the code
-window header, the snapshot list and its INFO, COMPARE IMAGES, the map graphs
-and a log's ROM line. **Click the red name** (or **✎ N bytes edited** in the
-code window header) for the list of edits: each changed place with the bytes
-and the code before (**was**) and after (**now**). **COPY** puts the list on
-the clipboard as plain text, for a text editor. **⬇ .bin** downloads the edited image as a raw
-binary, and **⬇ .bin** in the ROM IMAGES row does the same for the image in
-either EPROM. Both are for edits not yet saved: the ROM IMAGES row's button
-is grayed unless that EPROM holds such edits. Once you **SAVE AS**, download
-the saved image with **⬇ \<name\>.bin** instead (step 1 below).
+Edits add up, and they stay through **↺ RESTART** (the simulator boots on
+the edited image).
+
+* **↶** on an edited row puts back that row's original bytes.
+* **REVERT ALL**, in the listing header, puts back the whole image as it
+  was loaded.
+* Loading another image (**LOAD .mem**, a setup or a snapshot) drops the
+  edits.
+
+**Modified images.** While an image has edits, its name shows in **red
+with (modified)** everywhere an image name appears: the ROM IMAGES row, the
+code window header, the snapshot list and its INFO, COMPARE IMAGES, the map
+graphs and a log's ROM line.
+
+**Click the red name** (or **✎ N bytes edited** in the code window header)
+to see the list of edits. Each entry shows the changed bytes and the code
+before (**was**) and after (**now**).
+
+* **COPY** puts the list on the clipboard as plain text.
+* **⬇ .bin** downloads the edited image as a raw binary file. The
+  **⬇ .bin** in the ROM IMAGES row does the same for the image in either
+  EPROM. Both are for edits not yet saved; the ROM IMAGES row's button is
+  greyed out unless that EPROM holds unsaved edits.
+* Once you have saved the image (**SAVE AS**, below), download it with
+  **⬇ \<name\>.bin** instead.
 
 **Saving the edits as an image.** At the bottom of the list of edits:
 
@@ -1078,22 +1335,29 @@ the saved image with **⬇ \<name\>.bin** instead (step 1 below).
 2. **MAKE A SETUP**: name a DME + KLR pair (the saved image and an image for
    the other CPU) and **SAVE SETUP**.
 
-**Setups.** The **SETUP** picker in the ROM IMAGES row lists the three
-developer pairs and the saved setups. **LOAD SETUP** (paused) loads both
-images, restarting at t=0 when **RESTART AFTER LOAD** is ticked; **✕** deletes a
-saved setup (the images stay). **＋ NEW** (or **＋ New setup…** at the
-bottom of the picker) makes a setup from scratch: type a name, pick the DME
-and KLR images (any `.mem` the bridge lists: the repo's, uploaded ones and
-images saved from edits, marked **(edited)**) and **SAVE SETUP**. A saved
-setup's name again replaces it (**REPLACE SETUP**); the built-in names are
-taken. In **RUN REGRESSIONS** a saved setup is in the
-ROM pair list as `<name> (setup)`: picking it runs every test on those two
-images (`DME_ROM_FILE` / `KLR_ROM_FILE`), with the logs in the setup's own
-folder, `tmp/dme_klr/<setup name>` (anything but letters, digits and
-`_ . + -` in the name becomes `_`: *My tune* writes in `tmp/dme_klr/My_tune`),
-so every DME + KLR pair keeps its own logs. A name whose folder another
-setup's already is (a built-in setup's, or *My_tune* beside *My tune*) is
-refused. Setups are kept in `obj/roms/setups.json`.
+**Setups.** A setup is a named DME + KLR image pair. The **SETUP** picker
+in the ROM IMAGES row lists the three built-in pairs and your saved setups.
+
+* **LOAD SETUP** (while paused) loads both images. With **RESTART AFTER
+  LOAD** ticked, the simulator restarts at t=0.
+* **✕** deletes a saved setup. The images themselves stay.
+* To make a setup from scratch:
+  1. Press **＋ NEW** (or **＋ New setup…** at the bottom of the picker).
+  2. Type a name.
+  3. Pick the DME and KLR images. Any `.mem` the bridge lists can be
+     used: the built-in ones, uploaded ones, and images saved from edits
+     (marked **(edited)**).
+  4. Press **SAVE SETUP**.
+* Saving under an existing setup's name replaces it (**REPLACE SETUP**).
+  The built-in names cannot be used.
+
+In **RUN REGRESSIONS**, a saved setup appears in the ROM pair list as
+`<name> (setup)`. Picking it runs every test on its two images. The logs go
+in the setup's own folder, `$DMEKLR_TMP/dme_klr/<setup name>`, so each pair
+keeps its own logs. Any character other than letters, digits and
+`_ . + -` becomes `_`: *My tune* writes to `dme_klr/My_tune`. A name whose
+folder is already used by another setup (a built-in one, or *My_tune*
+beside *My tune*) is refused. Setups are kept in `obj/roms/setups.json`.
 
 ### Breakpoints
 
@@ -1218,7 +1482,7 @@ and log replays), and **CAPTURE LOG** adds the live profile at the moment
 of the capture. Open such a log for review and **DME PERF** / **KLR PERF**
 show it below the tabs, without RESET. With the bridge running, the routines
 are named from the log's own ROM image; without it they show by address.
-Older logs have no profile, and the buttons stay grayed out for them.
+Older logs have no profile, and the buttons stay greyed out for them.
 
 ![DME PERF in log review: the profile at the end of warm_idle_5s](manual/log-dme-perf.png)
 
@@ -1360,8 +1624,9 @@ another package version may be refused with a red message. To share a moment
 with someone on a different version, send them the INFO (inputs, ROMs, time)
 instead.
 
-Snapshots live in `data/dme_klr/snapshots/` in the package folder
-(`DMEKLR_TMP` moves them).
+Snapshots are kept in `data/dme_klr/snapshots/` in the package folder, or
+in `$DMEKLR_TMP/dme_klr/snapshots/` when `DMEKLR_TMP` is set. The other
+cars keep theirs under `dme_na`, `dme_911` and `dme_e30`.
 
 ---
 
@@ -1451,7 +1716,7 @@ address (00-7F, hex; Enter or **SET**) the tester writes into 7Ah, so each
 frame's fourth byte becomes that RAM byte, shown beside it. The stock ROM only
 listens for a tester at boot, so turn it on and press **↺ RESTART**; the
 bridge keeps both settings across restarts. If the switch and field are
-grayed with an amber note, the live sim was built before these inputs
+greyed with an amber note, the live sim was built before these inputs
 existed: rebuild it (`dme_klr/live/build_live.sh`) and restart the bridge.
 Below the peek, **WRITE 26h / 28h** has the tester also send two bytes
 that the DME stores in 26h (advance trim) and 28h (fuel trim). This is
@@ -1466,42 +1731,63 @@ check every byte that comes back; `serial_write_sweep_3000` sweeps 26h and 28h.
 
 ### Your own ROM images (lite package)
 
-The lite package includes no ROM images; the firmware belongs to Bosch,
-Porsche and the tuners who made it. Supply your own:
+The lite package includes no ROM images: the firmware belongs to Bosch,
+Porsche and the tuners who made it. You supply your own.
 
-1. Get dumps of the DME and KLR EPROMs: read your own chips, or find the
-   images in the 944 Turbo ROM thread on carpokes. The best-known KLR
-   images there are `klr_1267355131.bin` (1986), `Stock1987_951KLR.bin`
-   (1987) and `89KLR.BIN` (1989). **The 86KLR.BIN file shown is invalid.**
-   [944 Turbo ROM thread on carpokes](https://carpokes.com/viewtopic.php?t=4424)
-2. Put them in the package's `bin_images/dme` and `bin_images/klr` folders
-   (a raw `.bin`, an Intel HEX `.hex` or a `.mem`, under any name) and start
-   `run_lite.sh` / `run_lite.cmd`, or load them from the dashboard with
-   **LOAD .mem** (below).
-3. An image that is one of the standard ones (the '86, '89 and Performance
-   DME, the '86, '87 and '89 KLR) is recognized by its contents (its
-   SHA-256), whatever the file is called. It is written as the name the
-   simulator and the tests use (`89DME_951pin.mem`, `87KLR_951.mem`, ...)
-   and its disassembly workbook, with every label and comment, is made
-   from it on your computer. The package carries only the annotations
-   (`dme/disassemble/annotations/`, `klr/disassemble/annotations/`), never
-   the code: they are applied only to the image they were written for.
-   Any other image runs too, with a listing decoded from its bytes.
-4. The simulator starts on `89DME_951pin.mem` and `89KLR_951.mem` when you
-   have them, else on another image in the folder.
-5. The 944 NA's, the E30's and the 911's DME images aren't recognized by
-   their contents: put them in `bin_images/dme` under their own names
-   (`944NA_DME_28pin`, `BMW_E30_325i_081` / `_073`, `911_87USA_082` /
-   `911_84USA_24pin`, as `.bin` or `.mem`), which each car's simulator
-   starts on ([Starting it](#starting-it)).
+1. **Get dumps of the DME and KLR EPROMs.** Read your own chips, or find
+   the images in the
+   [944 Turbo ROM thread on carpokes](https://carpokes.com/viewtopic.php?t=4424).
+   The best-known KLR images there are `klr_1267355131.bin` (1986),
+   `Stock1987_951KLR.bin` (1987) and `89KLR.BIN` (1989). **The 86KLR.BIN
+   file shown there is invalid.**
+2. **Put them in the package.** Copy them into `bin_images/dme` and
+   `bin_images/klr`, under any name. They can be raw `.bin`, Intel HEX
+   `.hex` or `.mem` files. Then start `run_lite.sh` (or `run_lite.cmd`).
+   You can also load them from the dashboard with **LOAD .mem** (see
+   [Loading images](#loading-images)).
+3. **The standard images are recognized automatically.** The '86, '89 and
+   Performance DME, and the '86, '87 and '89 KLR, are recognized by their
+   contents (their SHA-256 checksum), whatever the file is called. At
+   start, each one is:
+   * written under the name the simulator and tests use
+     (`89DME_951pin.mem`, `87KLR_951.mem`, …);
+   * given its disassembly workbook, with every label and comment, built
+     on your computer from your image.
 
-**The 1986 DME.** Its EPROM is a 4 KB 24-pin 2732, which holds the upper
-half of the 8 KB image the simulator loads; `28PIN_86DME.mem` is the first
-4 KB of the 88-pin DME image followed by the 86 chip's 4 KB. With a 4 KB
-DME dump, also put a full 8 KB DME image in `bin_images/dme`
-(`28PIN_88SDME.BIN`, `89DME_951pin.bin` or the Performance image: their
-lower 4 KB are the same) and the 4 KB dump is put after its lower half,
-by the start scripts, by **LOAD .mem** and by `rom2mem.py`:
+   The package carries only the annotations (in
+   `dme/disassemble/annotations/` and `klr/disassemble/annotations/`),
+   never the code itself. They are applied only to the exact image they
+   were written for. Any other image runs too, with a listing decoded
+   from its bytes.
+4. **Which image runs first.** The simulator starts on `89DME_951pin.mem`
+   and `89KLR_951.mem` when you have them, and otherwise on another image
+   in the folder.
+5. **The other cars' images are known by name only.** Put the 944 NA's,
+   the E30's and the 911's DME images in `bin_images/dme` under these
+   names, as `.bin` or `.mem`: `944NA_Rogue88_28pin`,
+   `BMW_E30_325i_081` / `BMW_E30_325i_073`, `911_87USA_082` /
+   `911_84USA_24pin`. Each car's simulator starts on its image
+   ([The other cars](#the-other-cars)).
+
+> **If you build the lite package yourself:** each rebuild
+> (`lite/make_lite.sh`) deletes and remakes the package folder, including
+> `bin_images/` and `data/`. Copy your ROM images into the new package's
+> `bin_images/dme` and `bin_images/klr` after every rebuild.
+
+**The 1986 DME (a 4 KB chip).** The 1986 DME's EPROM is a 4 KB 24-pin
+2732. It holds only the **upper half** of the 8 KB image the simulator
+loads. The simulator's 1986 image, `28PIN_86DME.mem`, is the lower 4 KB
+of the '88 DME image followed by the 1986 chip's 4 KB. The '88, '89 and
+Performance images all have the same lower 4 KB, so any of them can supply
+it:
+
+1. Put your 4 KB dump in `bin_images/dme`.
+2. Also put a full 8 KB DME image there: `28PIN_88SDME.BIN`,
+   `89DME_951pin.bin` or the Performance image.
+3. The start scripts, **LOAD .mem** and `rom2mem.py` then put the 4 KB dump
+   after the full image's lower half.
+
+To do it by hand:
 
 ```sh
 python3 bin_images/rom2mem.py 86_chip.bin bin_images/dme/28PIN_86DME.mem --cpu dme --lower bin_images/dme/89DME_951pin.bin
@@ -1509,8 +1795,9 @@ python3 bin_images/rom2mem.py 86_chip.bin bin_images/dme/28PIN_86DME.mem --cpu d
 
 **Other Porsche and BMW ROM images.** These sites have other images.
 
-> **Not verified.** This project hasn't checked these sites or their images;
-> they are listed for information only. Check an image before you rely on it.
+> **Not verified.** This project has not checked these sites or their
+> images. They are listed for information only. Check an image before you
+> rely on it.
 
 * Free: [TunerPro Porsche bins](https://www.tunerpro.net/download/bins/Porsche/),
   [TunerPro forum thread](https://tunerpro.net/forum/viewtopic.php?t=5824),
@@ -1519,7 +1806,8 @@ python3 bin_images/rom2mem.py 86_chip.bin bin_images/dme/28PIN_86DME.mem --cpu d
 * Commercial: [ecubin.com](https://www.ecubin.com/),
   [Protomotive OEM binaries](https://www.protomotive.com/wp422/product-category/diy/oem_binaries_for_diy_tuning/)
 
-To install images from anywhere (Windows: `py` for `python3`):
+To install images from any folder (on Windows, use `py` in place of
+`python3`):
 
 ```sh
 python3 dme_klr/rom_annotations.py install ~/roms/*.bin
@@ -1527,70 +1815,76 @@ python3 dme_klr/rom_annotations.py install ~/roms/*.bin
 
 ### Loading images
 
-The **ROM IMAGES** row (live mode) shows the `.mem` image in each EPROM and
-the workbook its listing comes from (`ASM: disassemble1989.xlsx`).
+The **ROM IMAGES** row (in live mode) shows the `.mem` image in each EPROM
+and the workbook its listing comes from (for example
+`ASM: disassemble1989.xlsx`).
 
-* **LOAD .mem** (while paused) loads another image into that CPU (a
-  `.mem`, `.bin` or `.hex`, see below). With
-  **RESTART AFTER LOAD** ticked (the default) the sim restarts at t=0 on it.
-  Unticked, the image is swapped in place and the CPU carries on from its PC
-  and RAM.
-* The bridge takes a `.mem` image, a raw binary (`.bin`) or an Intel HEX
-  file (`.hex`). A `.bin` or `.hex` is converted to a `.mem` as it is saved.
-  An image larger than the EPROM (8192 bytes for the DME, 4096 for the KLR)
-  is refused.
-* The listing follows the image. Known images (the '86, '89 and performance
-  DME, and the '86, '87 and '89 KLR) are matched by content or file name to
-  their workbook (in the lite package, by content only).
-* A 4 KB DME image is taken as the 1986 DME's chip and put after the lower
-  4 KB of a full DME image in `bin_images/dme` or the uploads (see above);
-  with none there it is refused, with a message saying so.
-* An image of your own gets a workbook made for it the first time it loads:
-  `dme/disassemble/variants/<name>.xlsx` (KLR: `klr/disassemble/variants/`),
-  built from the reference workbook (`disassembleperformance.xlsx`,
-  `87KLR951.xlsx`) the same way the '86 and '89 workbooks are. Rows whose
-  code is the same as the reference keep all their annotations; the rest
-  are disassembled from the new bytes and highlighted. The listing then
-  comes from it (`ASM: variants/<name>.xlsx`). Annotate it like any other
-  workbook; it is rebuilt only when the reference workbook, its generator
-  or the image changes (the old copy is kept as `<name>.prev.xlsx`), so
-  copy your notes into the reference workbook if they should survive that.
-  The `variants/` workbooks aren't git-ignored, so you can commit them.
-  This needs bash and Python with pandas and openpyxl; without them an
-  unknown image shows **ASM: no workbook** in amber, and the listing may not
-  line up with the code.
-* The bytes of the loaded image can be edited in the code windows, live,
-  and the edited image downloaded as a `.bin` or saved as a new image
-  (section 6, [Editing the ROM bytes](#editing-the-rom-bytes)). An edited
-  image's name shows in red with **(modified)**; **⬇ .bin** in this row
-  downloads either EPROM's image as a raw binary while it holds edits not yet
-  saved with SAVE AS (grayed otherwise).
-* The bridge refuses a KLR image loaded into the DME.
-* Uploaded images are reused on every restart until you load another or
-  restart the bridge.
+**LOAD .mem** (while paused) loads another image into that CPU:
+
+* It takes a `.mem` image, a raw binary (`.bin`) or an Intel HEX file
+  (`.hex`). A `.bin` or `.hex` is converted to `.mem` as it is saved.
+* An image larger than the EPROM (8192 bytes for the DME, 4096 for the
+  KLR) is refused. So is a KLR image loaded into the DME.
+* With **RESTART AFTER LOAD** ticked (the default), the simulator restarts
+  at t=0 on the new image. Unticked, the image is swapped in place and the
+  CPU carries on from its current PC and RAM.
+* A 4 KB DME image is taken as the 1986 DME's chip. It is put after the
+  lower 4 KB of a full DME image in `bin_images/dme` or in your uploads
+  (see above). If there is none, it is refused with a message that says
+  so.
+* Uploaded images are reused on every restart, until you load another
+  image or restart the bridge.
 
   > **Note:** Reloading the browser page resets the images to the defaults.
 
-To start with other images, set `DME_ROM_DIR` / `DME_ROM_FILE` /
-`KLR_ROM_DIR` / `KLR_ROM_FILE` for `run_lite.sh` or `run_tests.py`, for
+**The listing follows the image.**
+
+* Known images (the '86, '89 and Performance DME, and the '86, '87 and '89
+  KLR) are matched to their workbook by content. (In the developer install,
+  the file name also works.)
+* An image of your own gets a workbook made for it the first time it
+  loads: `dme/disassemble/variants/<name>.xlsx` (for the KLR,
+  `klr/disassemble/variants/`). It is built from the reference workbook
+  (`disassembleperformance.xlsx` or `87KLR951.xlsx`):
+  * rows whose code is the same as the reference keep all their
+    annotations;
+  * the other rows are disassembled from the new bytes and highlighted.
+
+  The listing then comes from it (`ASM: variants/<name>.xlsx`). You can
+  annotate it like any other workbook. It is rebuilt only when the
+  reference workbook, its generator or the image changes; the old copy is
+  kept as `<name>.prev.xlsx`. So copy any notes that must survive a
+  rebuild into the reference workbook. The `variants/` workbooks are not
+  git-ignored, so you can commit them.
+* Building a workbook needs bash and Python with pandas and openpyxl.
+  Without them, an unknown image shows **ASM: no workbook** in amber, and
+  the listing may not line up with the code.
+
+**Editing.** You can edit the loaded image's bytes in the code windows,
+live, then download the edited image as a `.bin` or save it as a new image
+(section 6, [Editing the ROM bytes](#editing-the-rom-bytes)). An edited
+image's name shows in red with **(modified)**.
+
+**Starting with other images.** Set `DME_ROM_DIR` / `DME_ROM_FILE` and
+`KLR_ROM_DIR` / `KLR_ROM_FILE` for `run_lite.sh` or `run_tests.py`. For
 example:
 
 ```sh
 DME_ROM_DIR=~/roms/ DME_ROM_FILE=my_chip.bin ./run_lite.sh
 ```
 
-The file may be a `.mem`, `.bin` or `.hex`; a `.bin` or `.hex` is converted
-to a `.mem` first.
+The file may be a `.mem`, `.bin` or `.hex`. A `.bin` or `.hex` is converted
+to `.mem` first.
 
-To convert an image yourself:
+**Converting an image yourself:**
 
 ```sh
 python3 bin_images/rom2mem.py my_chip.bin [my_chip.mem] [--cpu dme|klr] [--lower <full DME image>]
 ```
 
 `--cpu` checks that the image fits that CPU's EPROM. With `--cpu dme`, a
-4 KB image is put after the lower 4 KB of `--lower`'s image, or of a full
-DME image in `bin_images/dme` (`--lower none` keeps it 4 KB).
+4 KB image is put after the lower 4 KB of the `--lower` image, or of a full
+DME image in `bin_images/dme`. `--lower none` keeps it at 4 KB.
 
 ### From ROM image to assembly view
 
@@ -1669,56 +1963,72 @@ per line:
 
 ### Bridge options
 
-`./run_lite.sh` passes its options to the bridge: `[--variant 951|na|e30|911] [--port 8951] [--sim obj/dme_klr_live] [--snapdir <dir>]
-[--dme-asm <dir>] [--klr-asm <dir>] [--mapcache <dir>] [--allow-origin
-<origin>] [--listen <address> --token <secret>]`. `--dme-asm` / `--klr-asm` pin a listing instead of following the
-ROM. `--listen <address> --token <secret>` lets other machines on the LAN use this
-one as a regression host (see RUN REGRESSIONS); without them the bridge
-answers this machine only. `--variant na` runs the 944 NA instead of the
-951, on port 8944 unless `--port` says otherwise
-([section 12](#12-the-944-na-no-klr)); `--variant 911` (port 8911) and
-`--variant e30` (port 8325) run the early-access cars (sections 13 and 14).
+`./run_lite.sh` (or `run_lite.cmd`) passes these options to the bridge:
+
+| Option | Does |
+|---|---|
+| `--all` | Starts every car's bridge at once, each on its default port: 951 on 8951, 944 NA on 8944, 911 on 8911, E30 on 8325. Must come first. Cannot be combined with `--port` or `--variant`. **Ctrl+C** stops them all |
+| `--variant 951\|na\|e30\|911` | Which car to run (default 951). `na` is the 944 NA ([section 12](#12-the-944-na-no-klr)); `911` and `e30` are the early-access cars (sections 13 and 14) |
+| `--port <n>` | The port to listen on. Defaults: 8951 (951), 8944 (NA), 8911 (911), 8325 (E30) |
+| `--sim <path>` | The simulator to run (default `obj/dme_klr_live`) |
+| `--snapdir <dir>` | Where snapshots go |
+| `--mapcache <dir>` | Where the map-graph cache goes |
+| `--dme-asm <dir>`, `--klr-asm <dir>` | Use a fixed listing instead of the one that follows the ROM |
+| `--allow-origin <origin>` | Also answer pages from this web origin |
+| `--listen <address> --token <secret>` | Let other machines on the LAN use this one as a regression host (see [Regression hosts](#regression-hosts-using-other-machines)). Without them, the bridge answers only this machine |
 
 ### Troubleshooting
 
 | Symptom | Cause / fix |
 |---|---|
 | **● OFFLINE** and a red note | The bridge isn't running, or is on another port. Start `run_lite.sh`, or use `?live=<url>` |
+| Lite's logs and snapshots are not in its `data/` folder | `DMEKLR_TMP` is set in your shell (often by the developer install's setup), and lite uses that folder in place of `data/`. Check with `echo $DMEKLR_TMP`. Remove it from your shell profile and open a new terminal, or start lite with `env -u DMEKLR_TMP ./run_lite.sh` |
+| ROM images or a car's image missing after rebuilding the package | A rebuild (`lite/make_lite.sh`) deletes and remakes the package folder. Copy your images into `bin_images/dme` and `bin_images/klr` again |
+| Only one car in the **▶ car picker** | Only that car's bridge is running. Start the others with `./run_lite.sh --all`, or one at a time with `--variant` |
 | Clicking a tab in live mode does nothing | The browser blocked the pop-up. Allow pop-ups for the page |
 | `No disassembly from the bridge.` | The bridge couldn't read the asm tables. Check its terminal output |
 | **ASM: no workbook** | The ROM image has no matching workbook, so the listing may not line up |
 | A map title shows no graph | The bridge isn't running, matplotlib is missing, or the log's ROM isn't in `bin_images/` or the uploaded images |
 | Snapshot LOAD refused (red under the list) | It was saved by a different build. Reproduce it from its INFO |
 | `No map lookups in this log` | The log predates the `[LKUP]` lines. Re-run the test |
-| SERIAL DIAGNOSTICS: tester switch and peek field grayed, with an amber note | The live sim was built before the `ser_tester` / `ser_peek` inputs. Rebuild it (`dme_klr/live/build_live.sh`) and restart the bridge |
+| SERIAL DIAGNOSTICS: tester switch and peek field greyed, with an amber note | The live sim was built before the `ser_tester` / `ser_peek` inputs. Rebuild it (`dme_klr/live/build_live.sh`) and restart the bridge |
 
 ---
 
 ## 12. The 944 NA (no KLR)
 
-The debugger also runs the **944 NA** DME: the same Motronic DME model with
-the KLR taken out and the DME's own pins wired the way the 944 NA uses them.
-It is a second simulator with its own bridge, on port **8944** instead of
-8951, so the 951 and the NA can run side by side, each in its own browser
-window. Almost everything in this manual works the same on the NA: log
-review, the code debugger, snapshots, capture, the maps and the timeline.
-This section covers what is different.
+The debugger also runs the **944 NA** DME. It is the same Motronic DME
+model, with the KLR taken out and the DME's own pins wired the way the
+944 NA uses them.
+
+The NA is a second simulator with its own bridge, on port **8944** instead
+of 8951. So the 951 and the NA can run side by side, each in its own
+browser window. Almost everything in this manual works the same on the NA:
+log review, the code debugger, snapshots, capture, the maps and the
+timeline. This section covers only what is different.
 
 ![The 944 NA live page at full throttle](manual/na-live-main.png)
 
 ### Starting the NA
 
-**Lite package.** The NA needs the NA's DME dump in `bin_images/dme` as
-`944NA_DME_28pin.bin` (or `.mem`). The image in this project came from
-Rogue Tuning's [free 944 tuning tools](https://roguetuning.com/diy_free_944_tuning_tools) page. In a second terminal,
-from the package folder:
+**Lite package.**
 
-```sh
-./run_lite.sh --variant na      # Windows: run_lite.cmd --variant na
-```
+1. Put the NA's DME dump in `bin_images/dme` as
+   `944NA_Rogue88_28pin.bin` (or `.mem`). The image used in this project
+   came from Rogue Tuning's
+   [free 944 tuning tools](https://roguetuning.com/diy_free_944_tuning_tools)
+   page.
+2. Start the NA's bridge from the package folder, in either of two ways:
 
-Then open **http://127.0.0.1:8944/?live** in its own browser window. The 951
-can keep running on 8951 in the first terminal; the two are independent.
+   ```sh
+   ./run_lite.sh --variant na      # the NA alone, in a second terminal (Windows: run_lite.cmd --variant na)
+   ./run_lite.sh --all             # or every car at once, in one terminal
+   ```
+
+3. Open **http://127.0.0.1:8944/?live** in its own browser window, or pick
+   the NA in the header's **▶ car picker**.
+
+The 951 can keep running on 8951; the two are independent.
 
 **Developer install.** From `dme_klr/live`:
 
@@ -1762,7 +2072,7 @@ On the NA, **＋ NEW** asks for a name and a DME image only. There is no KLR
 picker in the ROM IMAGES row or in the setup form, and no DME + KLR pairs. A
 name belongs to one car: saving an NA setup under the name of a 951 setup is
 refused (*"<name> is a 951 setup"*), and the same the other way round. The
-NA starts on `944NA_DME_28pin.mem`, and its listing comes from
+NA starts on `944NA_Rogue88_28pin.mem`, and its listing comes from
 `disassemble944na.xlsx`, the NA image's own workbook.
 
 ### What the NA leaves out
@@ -1863,10 +2173,13 @@ MAPS tabs and the listing use the 951's names.
 
 ### Regression tests on the NA
 
-> RUN REGRESSIONS on the NA needs the **developer install**. The lite
-> package runs the NA live and opens NA logs, but its regression runner is
-> the 951's: on the NA bridge, **START RUN** answers *RUN REGRESSIONS for
-> the 944 NA needs a developer install (run_all.sh)*.
+> **In the lite package,** RUN REGRESSIONS on the NA runs the NA's tests on
+> its own prebuilt testbench (`run_tests.py --variant na`), with the image
+> you pick in the panel, including your own uploads. An image with no
+> expected values of its own is checked against the limits of the NA's
+> default image, so only real firmware differences show as FAIL. The
+> developer install adds the iverilog suite, the CPU regressions and
+> side-by-side image runs.
 
 ![944 NA RUN REGRESSIONS](manual/na-run-regressions-options.png)
 
@@ -1874,10 +2187,10 @@ MAPS tabs and the listing use the 951's names.
 runs `dme_klr/run_all.sh --variant na`. The panel is the 951's
 ([Making logs to review](#making-logs-to-review)) with these differences:
 
-* **ROM IMAGES** has the DME image only (`944NA_DME_28pin.mem` by default),
+* **ROM IMAGES** has the DME image only (`944NA_Rogue88_28pin.mem` by default),
   and no ROM pairs. The setup picker lists the NA setups.
 * The logs go in the image's folder under `dme_na`, for example
-  `tmp/dme_na/944NA_DME_28pin`, not under `dme_klr`.
+  `tmp/dme_na/944NA_Rogue88_28pin`, not under `dme_klr`.
 * The time estimate uses each simulator's speed on this machine's last NA
   runs. The NA simulates several times faster than the 951, so a full
   Verilator run takes minutes, not hours, once the panel has a run to go by.
@@ -1904,7 +2217,8 @@ NA bridge on each host with `--listen 0.0.0.0 --token <secret>` (or
 `./run_all_dme_models.sh --listen 0.0.0.0 --token <secret>` for every car) and add it
 on port **8944**. The first NA test sent to a host builds the host's own NA
 testbench, once; after that it runs like a 951 host. A lite package host
-refuses NA tests.
+runs them on the NA testbench it ships (an older package without one
+refuses them).
 
 **From a terminal** (developer install):
 
@@ -1922,6 +2236,38 @@ What to expect from the stock NA image (Verilator):
 | `cl_warm_idle` | 838–848 rpm, lambda 7Fh–84h, 4° BTDC, 3.2 ms pulse | about 800–830 rpm |
 | `cl_ramp_to_3000` | settles at 2736 rpm, 29° BTDC | 2654 rpm |
 | `cl_ramp_to_6000` (full throttle) | holds about 6020 rpm, under the rev limiter (6640 rpm) | near 6000 rpm |
+
+That table is for the default image, `944NA_Rogue88_28pin` (Rogue Tuning's
+'88 build). Each image is checked against its own expectations
+(`DME_FILE_OVERRIDES` in `dme_klr/validate_dash_log.py`).
+
+#### The stock '86 image (077)
+
+`944NA_077_1267355191_ORIGINAL.mem` (Bosch 1 267 355 191, the setup
+`86_944_na`) is the stock '86 944 NA firmware. It shares the Rogue '88's
+first 4 KB of code; 952 bytes of the upper 4 KB (maps, jump table and some
+code) differ. Fuel, idle, enrichment and dwell come out the same as the
+Rogue '88 to within 0.3%, so it uses the same 944 NA limits. Three tests
+behave differently, and its expectations say so:
+
+| Test | Stock '86 (077) | Rogue '88 |
+|---|---|---|
+| `cl_ramp_to_3000_CH` (code plug fitted) | open loop (O2 lean) on the CH maps: +6.1% fuel, 8° less timing than `cl_ramp_to_3000` | closed loop; no fuel or timing change |
+| `cl_ramp_to_3000_ROW` | timing unchanged | about 4° more timing |
+| `afm_open_circuit` | drops out of closed loop (O2 rich/disconnected) | stays in closed loop |
+
+The CH difference is the code plug: the Rogue '88 has a `jb T0` at
+0x1BE4 that sets LAMBDA_ENABLE whenever the plug is fitted, so CH cars run
+closed loop. The stock image has no LAMBDA_ENABLE at all: its closed-loop
+gates test REGION_CODE, so a CH car runs open loop on its own maps (O2 also
+reads lean in `idle_region_ch` and `cl_ramp_to_6000_CH`, where the
+6000 rpm timing doesn't change).
+
+Other differences between the two images: the rev limit (about 6480 rpm
+on the stock image, 6640 on the Rogue '88), the lambda temperature
+threshold, the cold-start alternative maps (the stock image shares other
+tables for maps 6, 20 and 45, and has no cold-crank thresholds), and the
+values in most ignition and fuel maps.
 
 ---
 
@@ -1943,22 +2289,27 @@ section says about the NA page (no KLR tabs, no boost or knock, SPARK DWELL
 
 ### Starting the 911
 
-**Lite package.** Put the 911's DME image in `bin_images/dme` as
-`911_87USA_082.bin` (or `.mem`). The 24-pin chip is 4 KB, the upper half
-only: with the 082 there too, make its image from the 082's lower half
-(`py` for `python3` on Windows):
+**Lite package.**
 
-```sh
-python3 bin_images/rom2mem.py 24pin_chip.bin bin_images/dme/911_84USA_24pin.mem --cpu dme --lower bin_images/dme/911_87USA_082.bin
-```
+1. Put the 911's DME image in `bin_images/dme` as `911_87USA_082.bin`
+   (or `.mem`). The 082 is in this
+   [ecuconnections thread](https://www.ecuconnections.com/forum/viewtopic.php?t=43444).
+2. Optional, the 24-pin chip (TunerPro's "87 Carrera OE USA", in
+   [TunerPro's bin library](https://www.tunerpro.net/download/bins/Porsche/)).
+   This chip is 4 KB: the upper half of the image only. With the 082
+   already in `bin_images/dme`, make the full image from the 082's lower
+   half (on Windows, use `py` in place of `python3`):
 
-The 082 is in the [ecuconnections thread](https://www.ecuconnections.com/forum/viewtopic.php?t=43444),
-the 24-pin chip in [TunerPro's bin library](https://www.tunerpro.net/download/bins/Porsche/)
-("87 Carrera OE USA"). Then, from the package folder:
+   ```sh
+   python3 bin_images/rom2mem.py 24pin_chip.bin bin_images/dme/911_84USA_24pin.mem --cpu dme --lower bin_images/dme/911_87USA_082.bin
+   ```
 
-```sh
-./run_lite.sh --variant 911      # Windows: run_lite.cmd --variant 911
-```
+3. Start the 911's bridge from the package folder:
+
+   ```sh
+   ./run_lite.sh --variant 911      # Windows: run_lite.cmd --variant 911
+   ./run_lite.sh --all              # or every car at once
+   ```
 
 **Developer install.** From `dme_klr/live`:
 
@@ -1998,7 +2349,8 @@ offered.
   4A:49, spark advance 39h, and so on), so RPM, load, fuel, the ADC inputs,
   the spark advance and the idle control show correctly. Fields with no 911
   counterpart show whatever the 911 keeps at that address and **mean
-  nothing**: among them the serial-diagnostic bytes.
+  nothing**: among them the serial-diagnostic bytes and the cold-start map
+  selects (25h.4 / 25h.5), which the 911 doesn't have.
 * **Dwell.** The 911 counts its dwell in half-teeth before the spark, as
   the 944 does, in 36h; the dashboard shows it as the 944's 2Fh, so the
   DME OVERVIEW **DWELL** tile and the dwell charts read it (258 half-teeth
@@ -2030,6 +2382,14 @@ offered.
 ![DME OVERVIEW on the 911 at warm idle: DWELL reads its 36h](manual/911-dme-overview.png)
 
 ### Regression tests on the 911
+
+> **In the lite package,** RUN REGRESSIONS on the 911 runs the 911's tests
+> on its own prebuilt testbench (`run_tests.py --variant 911`), with the
+> image you pick in the panel, including your own uploads. An image with no
+> expected values of its own is checked against the limits of the 911's
+> default image, so only real firmware differences show as FAIL. The
+> developer install adds the iverilog suite, the CPU regressions and
+> side-by-side image runs.
 
 ![911 RUN REGRESSIONS](manual/911-run-regressions-options.png)
 
@@ -2080,15 +2440,21 @@ that section's notes on the page hold here too.
 
 ### Starting the E30
 
-**Lite package.** Put the E30's DME image in `bin_images/dme` as
-`BMW_E30_325i_081.bin` (or `.mem`; the US car's as
-`BMW_E30_325i_073.bin`). The 081 in this project is `BMW_E30_081.bin` from
-[TunerPro's BMW bin library](https://www.tunerpro.net/download/bins/BMW/), renamed; the 073 is from
-[this ecuconnections thread](https://www.ecuconnections.com/forum/viewtopic.php?t=25547). Then, from the package folder:
+**Lite package.**
 
-```sh
-./run_lite.sh --variant e30      # Windows: run_lite.cmd --variant e30
-```
+1. Put the E30's DME image in `bin_images/dme` as `BMW_E30_325i_081.bin`
+   (or `.mem`). The 081 used in this project is `BMW_E30_081.bin` from
+   [TunerPro's BMW bin library](https://www.tunerpro.net/download/bins/BMW/),
+   renamed.
+2. Optional, the US car: put its image there as `BMW_E30_325i_073.bin`. It
+   is from
+   [this ecuconnections thread](https://www.ecuconnections.com/forum/viewtopic.php?t=25547).
+3. Start the E30's bridge from the package folder:
+
+   ```sh
+   ./run_lite.sh --variant e30      # Windows: run_lite.cmd --variant e30
+   ./run_lite.sh --all              # or every car at once
+   ```
 
 **Developer install.** From `dme_klr/live`:
 
@@ -2134,6 +2500,14 @@ SIMULATION DEBUG CONSOLE**. Its files go under `$DMEKLR_TMP/dme_e30`.
   dead-code warnings are off.
 
 ### Regression tests on the E30
+
+> **In the lite package,** RUN REGRESSIONS on the E30 runs the E30's tests
+> on its own prebuilt testbench (`run_tests.py --variant e30`), with the
+> image you pick in the panel, including your own uploads. An image with no
+> expected values of its own is checked against the limits of the E30's
+> default image, so only real firmware differences show as FAIL. The
+> developer install adds the iverilog suite, the CPU regressions and
+> side-by-side image runs.
 
 ![E30 RUN REGRESSIONS](manual/e30-run-regressions-options.png)
 
@@ -2186,89 +2560,98 @@ directly from the testbench instead. Time is simulated seconds.
 ### Run times
 
 The **Run time** column in the tables below is the wall-clock time for one
-test on its own. The times were measured with the Linux lite package (v1.0)
-on a 4-core cloud machine (Intel Xeon, 2.3 GHz), where a test takes about
-40 s for each simulated second: about 39 s for the plain tests and 41.5 s
-for the closed-loop (`cl_*`) ones, at any RPM. A recent desktop or an Apple
-Silicon Mac will usually be faster, but the proportions stay the same.
+test on its own. The times were measured with Verilator on v1.1.2, from a
+full run of the 951's stock 1986 DME and KLR ROMs shared between an Apple
+Silicon Mac mini and a second regression host. The 1989 stock and CarPokes
+performance ROMs gave the same times to within about 15%, and a `-j 7` run
+on an Apple Silicon MacBook Pro to within about 10%. A test
+takes about 3.5 s for each simulated second: on the Mac about 3.3 s for the
+plain tests and 3.5 s for the closed-loop (`cl_*`) ones, on the second host
+about 10% more. Each test's time is the one measured on the machine that ran
+it. A slower machine, such as a small cloud VM, can take several times as
+long, but the proportions stay the same.
 
 Tests run side by side don't slow each other down as long as there is one
 CPU core for each (measured: the same test took the same time alone and with
 four running at once), so `-j N` divides the total by about N.
 `run_tests.py` starts the longest tests first, so a run can't finish sooner
 than its longest test: `cold_start` (120 simulated seconds) takes about
-78 min, `cl_condition_cycle` about 50 min and the 60 s tests about 40 min.
+7.5 min, `cl_condition_cycle` about 5 min and the 60 s tests about 3.5 min.
 Setting `-j` higher than the number of cores doesn't help.
 
 | Group | Tests | One at a time | 4 at a time (`-j 4`) | 8 at a time (`-j 8`) |
 |---|---|---|---|---|
-| Idle | 12 | 4.0 h | 78 min | 78 min |
-| Closed-loop drive cycles | 14 | 6.5 h | 1.7 h | 52 min |
-| Open-loop RPM sweeps, ignition and idle valve | 9 | 2.1 h | 39 min | 39 min |
-| Fuel-quality sweeps | 16 | 7.2 h | 1.8 h | 54 min |
-| Knock | 6 | 1.9 h | 33 min | 26 min |
-| DME sensor faults | 19 | 2.1 h | 31 min | 16 min |
-| KLR sensor and wiring faults | 13 | 75 min | 21 min | 11 min |
-| Boost | 6 | 77 min | 21 min | 21 min |
-| **All 95 tests** | 95 | **26.2 h** | **6.5 h** | **3.3 h** |
+| Idle | 12 | 21 min | 7.4 min | 7.4 min |
+| Closed-loop drive cycles | 18 | 44 min | 11 min | 6.1 min |
+| Open-loop RPM sweeps, ignition and idle valve | 9 | 11 min | 3.3 min | 3.3 min |
+| Region and altitude | 12 | 19 min | 4.8 min | 2.8 min |
+| Fuel-quality sweeps | 16 | 39 min | 9.8 min | 5.0 min |
+| Knock | 6 | 10 min | 2.8 min | 2.5 min |
+| DME sensor faults | 19 | 11 min | 2.8 min | 1.5 min |
+| KLR sensor and wiring faults | 13 | 6.5 min | 1.8 min | 0.9 min |
+| Boost | 6 | 6.7 min | 1.8 min | 1.8 min |
+| **All 111 tests** | 111 | **2.8 h** | **42 min** | **21 min** |
 
 The group and suite times are worked out from the single-test times, in the
-order `run_tests.py` starts them. The 8-at-a-time column assumes 8 cores of
-the same speed; the machine they were measured on has only 4.
+order `run_tests.py` starts them, and leave out building the testbench and
+each test's checks, so a real run takes a little longer: on the MacBook
+Pro, a full run (111 tests, `-j 7`) took about 26.5 min for each of the
+1986, 1989 and CarPokes ROM folders, where the single-test times work out
+to about 24 min.
 
 ### <a id="tests-idle"></a>Idle
 
 | Test | Time | Run time | What it checks |
 |---|---|---|---|
-| `warm_idle` | 60 s | 39 min | Baseline warm idle; the reference run the other idle tests are compared with |
-| `warm_idle_5s` | 5 s | 3 min | Same warm idle over the same 5 s window as the sensor-fault tests, for side-by-side comparison |
-| `cold_start` | 120 s | 78 min | Cold engine start with the lambda warm-up left on |
-| `hot_idle` | 25 s | 16 min | Idle with a very hot coolant reading |
-| `idle_battery_low` | 5 s | 3 min | Idle with a low battery voltage reading |
-| `idle_high_alt` | 5 s | 3 min | Idle with the altitude sensor at the high-altitude end of its range |
-| `altitude_disconnected` | 5 s | 3 min | Altitude sensor open circuit (reads 0xFF, an impossible "below sea level" value). No DTC expected |
-| `idle_poor_fuel` | 5 s | 3 min | Idle with the worst fuel-quality reading (0xA7, same as FQS7) |
-| `fuel_qual_disconnected` | 5 s | 3 min | Fuel-quality sensor open circuit (0xFF). No DTC expected |
-| `ac_on_idle` | 10 s | 6 min | Idle with the AC compressor on |
-| `warmup_enrichment` | 60 s | 39 min | Cold idle with lambda warm-up, to watch warm-up enrichment taper off |
-| `dme_klr_warm_idle` | 60 s | 39 min | Warm idle as a combined DME + KLR check |
+| `warm_idle` | 60 s | 3.7 min | Baseline warm idle; the reference run the other idle tests are compared with |
+| `warm_idle_5s` | 5 s | 16 s | Same warm idle over the same 5 s window as the sensor-fault tests, for side-by-side comparison |
+| `cold_start` | 120 s | 7.4 min | Cold engine start with the lambda warm-up left on |
+| `hot_idle` | 25 s | 82 s | Idle with a very hot coolant reading |
+| `idle_battery_low` | 5 s | 16 s | Idle with a low battery voltage reading |
+| `idle_high_alt` | 5 s | 16 s | Idle with the altitude sensor at the high-altitude end of its range |
+| `altitude_disconnected` | 5 s | 18 s | Altitude sensor open circuit (reads 0xFF, an impossible "below sea level" value). No DTC expected |
+| `idle_poor_fuel` | 5 s | 18 s | Idle with the worst fuel-quality reading (0xA7, same as FQS7) |
+| `fuel_qual_disconnected` | 5 s | 16 s | Fuel-quality sensor open circuit (0xFF). No DTC expected |
+| `ac_on_idle` | 10 s | 32 s | Idle with the AC compressor on |
+| `warmup_enrichment` | 60 s | 3.3 min | Cold idle with lambda warm-up, to watch warm-up enrichment taper off |
+| `dme_klr_warm_idle` | 60 s | 3.3 min | Warm idle as a combined DME + KLR check |
 
 ### <a id="tests-closed-loop-drive-cycles"></a>Closed-loop drive cycles
 
 | Test | Time | Run time | What it checks |
 |---|---|---|---|
-| `cl_warm_idle` | 60 s | 42 min | Closed-loop warm idle |
-| `cl_cold_start` | 60 s | 42 min | Closed-loop cold start with a real cranking ramp and no lambda warm-up skip |
-| `cl_tippy_in` | 20 s | 14 min | A sudden throttle blip at idle, for acceleration enrichment, then back to idle |
-| `cl_ramp_to_3000` | 30 s | 21 min | Throttle opens to settle near 3000 rpm |
-| `cl_ramp_to_3000_BOOST` | 30 s | 21 min | The same ramp, kept as the boost-model reference |
-| `cl_ramp_to_4500` | 35 s | 24 min | Throttle opens to settle near 4500 rpm |
-| `cl_ramp_to_6000` | 40 s | 28 min | Throttle opens to settle near 6000 rpm |
-| `cl_ramp_to_6000_BOOST` | 40 s | 28 min | The 6000 rpm ramp with a faster throttle opening |
-| `cl_ramp_to_redline` | 15 s | 10 min | Throttle to redline, to see the rev limiter |
-| `cl_condition_cycle` | 73 s | 50 min | Ramp to 3000 rpm, then six 7 s phases, one at a time: cold air, cold coolant, high altitude, code plug closed (California/Japan), AC on, low battery |
-| `cl_condition_cycle_idle` | 47 s | 33 min | The same six phases at idle |
-| `cl_ac_halfway` | 20 s | 14 min | Warm closed-loop idle with the AC switched on halfway through |
-| `cl_idle_controlled_by_isv` | 45 s | 31 min | As `cl_ac_halfway`, but with the idle valve's bypass air modelled so the firmware's idle control has to bring RPM back |
-| `overrun_cutoff` | 50 s | 35 min | Hold about 2100 rpm, then lift off: the firmware should cut fuel while coasting and bring it back near idle |
-| `cl_serial_peek_idle` | 30 s | 21 min | `cl_warm_idle` with the serial diagnostic tester connected from boot. From 20 s the tester's peek address (7Ah) is walked through internal RAM 10h to 62h, then 7Ah to 7Fh, and each byte the DME sends back on its serial line must match RAM |
-| `cl_serial_peek_3000` | 30 s | 21 min | The same peek walk on the `cl_ramp_to_3000` run, from 20 s |
-| `cl_serial_peek_6000` | 40 s | 28 min | The same peek walk on the `cl_ramp_to_6000` run, from 20 s |
-| `serial_write_sweep_3000` | ~39 s | ~27 min | Engine held at 3000 rpm. From 5 s the serial tester also writes 26h and 28h: 00h for both, 26h stepped 01h-FFh, back to 00h, then 28h stepped 01h-FFh, back to 00h; each step must show up in RAM. Ends 1 s after the sweep |
+| `cl_warm_idle` | 60 s | 3.5 min | Closed-loop warm idle |
+| `cl_cold_start` | 60 s | 3.4 min | Closed-loop cold start with a real cranking ramp and no lambda warm-up skip |
+| `cl_tippy_in` | 20 s | 70 s | A sudden throttle blip at idle, for acceleration enrichment, then back to idle |
+| `cl_ramp_to_3000` | 30 s | 1.8 min | Throttle opens to settle near 3000 rpm |
+| `cl_ramp_to_3000_BOOST` | 30 s | 1.8 min | The same ramp, kept as the boost-model reference |
+| `cl_ramp_to_4500` | 35 s | 2.4 min | Throttle opens to settle near 4500 rpm |
+| `cl_ramp_to_6000` | 40 s | 2.7 min | Throttle opens to settle near 6000 rpm |
+| `cl_ramp_to_6000_BOOST` | 40 s | 2.7 min | The 6000 rpm ramp with a faster throttle opening |
+| `cl_ramp_to_redline` | 15 s | 61 s | Throttle to redline, to see the rev limiter |
+| `cl_condition_cycle` | 73 s | 5.0 min | Ramp to 3000 rpm, then six 7 s phases, one at a time: cold air, cold coolant, high altitude, code plug closed (California/Japan), AC on, low battery |
+| `cl_condition_cycle_idle` | 47 s | 3.1 min | The same six phases at idle |
+| `cl_ac_halfway` | 20 s | 68 s | Warm closed-loop idle with the AC switched on halfway through |
+| `cl_idle_controlled_by_isv` | 45 s | 2.6 min | As `cl_ac_halfway`, but with the idle valve's bypass air modelled so the firmware's idle control has to bring RPM back |
+| `overrun_cutoff` | 50 s | 2.9 min | Hold about 2100 rpm, then lift off: the firmware should cut fuel while coasting and bring it back near idle |
+| `cl_serial_peek_idle` | 30 s | 2.0 min | `cl_warm_idle` with the serial diagnostic tester connected from boot. From 20 s the tester's peek address (7Ah) is walked through internal RAM 10h to 62h, then 7Ah to 7Fh, and each byte the DME sends back on its serial line must match RAM |
+| `cl_serial_peek_3000` | 30 s | 2.0 min | The same peek walk on the `cl_ramp_to_3000` run, from 20 s |
+| `cl_serial_peek_6000` | 40 s | 2.7 min | The same peek walk on the `cl_ramp_to_6000` run, from 20 s |
+| `serial_write_sweep_3000` | ~39 s | 2.2 min | Engine held at 3000 rpm. From 5 s the serial tester also writes 26h and 28h: 00h for both, 26h stepped 01h-FFh, back to 00h, then 28h stepped 01h-FFh, back to 00h; each step must show up in RAM. Ends 1 s after the sweep |
 
 ### <a id="tests-open-loop-rpm-sweeps-ignition-and-idle-valve"></a>Open-loop RPM sweeps, ignition and idle valve
 
 | Test | Time | Run time | What it checks |
 |---|---|---|---|
-| `ramp_to_3000` | 10 s | 6 min | RPM ramp to 3000 |
-| `ramp_to_6000` | 40 s | 26 min | RPM ramp to 6000 |
-| `ramp_to_6300` | 15 s | 10 min | RPM ramp to 6300 |
-| `ramp_to_redline` | 10 s | 6 min | RPM ramp to 6500 |
-| `ramp_6k_hold` | 15 s | 10 min | Ramp to 6000 rpm and hold there |
-| `ignition_timing` | 15 s | 10 min | Ignition advance across a fast ramp to 6000 rpm |
-| `dwell_scaling` | 15 s | 10 min | Coil dwell across a slow ramp to 6000 rpm |
-| `isv_cold_idle` | 60 s | 39 min | Idle valve opening and closing during a cold idle |
-| `isv_load_droop` | 12 s | 8 min | RPM dips to 650 for 0.5 s at 5 s, to see the idle valve respond |
+| `ramp_to_3000` | 10 s | 36 s | RPM ramp to 3000 |
+| `ramp_to_6000` | 40 s | 2.2 min | RPM ramp to 6000 |
+| `ramp_to_6300` | 15 s | 55 s | RPM ramp to 6300 |
+| `ramp_to_redline` | 10 s | 36 s | RPM ramp to 6500 |
+| `ramp_6k_hold` | 15 s | 49 s | Ramp to 6000 rpm and hold there |
+| `ignition_timing` | 15 s | 55 s | Ignition advance across a fast ramp to 6000 rpm |
+| `dwell_scaling` | 15 s | 49 s | Coil dwell across a slow ramp to 6000 rpm |
+| `isv_cold_idle` | 60 s | 3.3 min | Idle valve opening and closing during a cold idle |
+| `isv_load_droop` | 12 s | 39 s | RPM dips to 650 for 0.5 s at 5 s, to see the idle valve respond |
 
 ### <a id="tests-region-and-altitude"></a>Region and altitude
 
@@ -2276,62 +2659,62 @@ The region (ch4: the altitude switch or the RoW region plug; T0: the code plug) 
 
 | Test | Time | Run time | What it checks |
 |---|---|---|---|
-| `idle_region_ca` | 5 s | 3 min | Idle as California/Japan: the code plug closed (T0 = 1) with the US altitude switch (ch4 0xF8). Lambda stays closed loop and the O2 sensor switches; T0 swaps lambda map 64 for 67 |
-| `idle_region_row` | 5 s | 3 min | Idle with the RoW region plug (1.8k): ch4 0x99, ~3.0V. Sets REGION_CODE (25h.6), which turns closed-loop lambda off (O2 reads lean); the +1 maps |
-| `idle_region_ch` | 5 s | 3 min | Idle as Switzerland/Sweden: the RoW plug (ch4 0x99) and the code plug closed (T0 = 1). Lambda off as RoW; the +3 maps |
-| `pin28_open` | 5 s | 3 min | DME pin 28 (ADC ch5) open (0xE2): alternate idle-valve path |
-| `cl_ramp_to_3000_CA` | 30 s | 20 min | `cl_ramp_to_3000` as California/Japan (T0 = 1): closed loop, lambda map 67. Fuel and timing checked against `cl_ramp_to_3000` |
-| `cl_ramp_to_3000_ROW` | 30 s | 20 min | `cl_ramp_to_3000` with the RoW region plug (ch4 0x99): lambda off, the +1 maps. Fuel and timing checked against `cl_ramp_to_3000` |
-| `cl_ramp_to_3000_CH` | 30 s | 20 min | `cl_ramp_to_3000` as Switzerland/Sweden (ch4 0x99, T0 = 1): lambda off, the +3 maps. Fuel and timing checked against `cl_ramp_to_3000` |
-| `cl_ramp_to_3000_PIN28_OPEN` | 30 s | 20 min | `cl_ramp_to_3000` with DME pin 28 open (ch5 0xE2). Fuel and timing checked against `cl_ramp_to_3000` |
-| `cl_ramp_to_6000_CA` | 40 s | 28 min | As above, on `cl_ramp_to_6000` |
-| `cl_ramp_to_6000_ROW` | 40 s | 28 min | As above, on `cl_ramp_to_6000` |
-| `cl_ramp_to_6000_CH` | 40 s | 28 min | As above, on `cl_ramp_to_6000` |
-| `cl_ramp_to_6000_PIN28_OPEN` | 40 s | 28 min | As above, on `cl_ramp_to_6000` |
+| `idle_region_ca` | 5 s | 16 s | Idle as California/Japan: the code plug closed (T0 = 1) with the US altitude switch (ch4 0xF8). Lambda stays closed loop and the O2 sensor switches; T0 swaps lambda map 64 for 67 |
+| `idle_region_row` | 5 s | 18 s | Idle with the RoW region plug (1.8k): ch4 0x99, ~3.0V. Sets REGION_CODE (25h.6), which turns closed-loop lambda off (O2 reads lean); the +1 maps |
+| `idle_region_ch` | 5 s | 16 s | Idle as Switzerland/Sweden: the RoW plug (ch4 0x99) and the code plug closed (T0 = 1). Lambda off as RoW; the +3 maps |
+| `pin28_open` | 5 s | 18 s | DME pin 28 (ADC ch5) open (0xE2): alternate idle-valve path |
+| `cl_ramp_to_3000_CA` | 30 s | 1.8 min | `cl_ramp_to_3000` as California/Japan (T0 = 1): closed loop, lambda map 67. Fuel and timing checked against `cl_ramp_to_3000` |
+| `cl_ramp_to_3000_ROW` | 30 s | 2.0 min | `cl_ramp_to_3000` with the RoW region plug (ch4 0x99): lambda off, the +1 maps. Fuel and timing checked against `cl_ramp_to_3000` |
+| `cl_ramp_to_3000_CH` | 30 s | 1.8 min | `cl_ramp_to_3000` as Switzerland/Sweden (ch4 0x99, T0 = 1): lambda off, the +3 maps. Fuel and timing checked against `cl_ramp_to_3000` |
+| `cl_ramp_to_3000_PIN28_OPEN` | 30 s | 1.8 min | `cl_ramp_to_3000` with DME pin 28 open (ch5 0xE2). Fuel and timing checked against `cl_ramp_to_3000` |
+| `cl_ramp_to_6000_CA` | 40 s | 2.5 min | As above, on `cl_ramp_to_6000` |
+| `cl_ramp_to_6000_ROW` | 40 s | 2.8 min | As above, on `cl_ramp_to_6000` |
+| `cl_ramp_to_6000_CH` | 40 s | 2.5 min | As above, on `cl_ramp_to_6000` |
+| `cl_ramp_to_6000_PIN28_OPEN` | 40 s | 2.7 min | As above, on `cl_ramp_to_6000` |
 
 ### <a id="tests-fuel-quality-sweeps"></a>Fuel-quality sweeps
 
 | Test | Time | Run time | What it checks |
 |---|---|---|---|
-| `cl_ramp_to_6000_FQS0` … `FQS7` | 40 s each | 28 min each | `cl_ramp_to_6000` with the fuel-quality input stepped through eight values (0x00 to 0xA7) and the engine model's fuel energy adjusted to match |
-| `ramp_to_6000_FQS0` … `FQS7` | 40 s each | 26 min each | `ramp_to_6000` with the same eight fuel-quality values |
+| `cl_ramp_to_6000_FQS0` … `FQS7` | 40 s each | 2.6 min each | `cl_ramp_to_6000` with the fuel-quality input stepped through eight values (0x00 to 0xA7) and the engine model's fuel energy adjusted to match |
+| `ramp_to_6000_FQS0` … `FQS7` | 40 s each | 2.3 min each | `ramp_to_6000` with the same eight fuel-quality values |
 
 ### <a id="tests-knock"></a>Knock
 
 | Test | Time | Run time | What it checks |
 |---|---|---|---|
-| `ramp_to_6000_knock` | 40 s | 26 min | Knock pulses on one cylinder for 10 cycles halfway through, then RPM ramps back down, to see the KLR retard and recover |
-| `knock_sensor_defect` | 40 s | 26 min | Broken connection to the knock circuit (noise level forced low), so the KLR should flag a knock sensor fault |
-| `knock_sensor_short_to_ground` | 40 s | 26 min | Knock sensor signal shorted to ground |
-| `cl_ramp_to_3000_KLR_KNOCK_BLOCKED` | 30 s | 21 min | The broken knock connection during a closed-loop ramp to 3000 rpm |
-| `cl_ramp_to_6000_KLR_ADC0_NOISE_HIGH` | 10 s | 7 min | KLR knock noise-level input reading high |
-| `cl_ramp_to_6000_KLR_ADC0_NOISE_LOW` | 10 s | 7 min | KLR knock noise-level input stuck at 0x80 |
+| `ramp_to_6000_knock` | 40 s | 2.5 min | Knock pulses on one cylinder for 10 cycles halfway through, then RPM ramps back down, to see the KLR retard and recover |
+| `knock_sensor_defect` | 40 s | 2.2 min | Broken connection to the knock circuit (noise level forced low), so the KLR should flag a knock sensor fault |
+| `knock_sensor_short_to_ground` | 40 s | 2.2 min | Knock sensor signal shorted to ground |
+| `cl_ramp_to_3000_KLR_KNOCK_BLOCKED` | 30 s | 1.8 min | The broken knock connection during a closed-loop ramp to 3000 rpm |
+| `cl_ramp_to_6000_KLR_ADC0_NOISE_HIGH` | 10 s | 35 s | KLR knock noise-level input reading high |
+| `cl_ramp_to_6000_KLR_ADC0_NOISE_LOW` | 10 s | 40 s | KLR knock noise-level input stuck at 0x80 |
 
 ### <a id="tests-dme-sensor-faults"></a>DME sensor faults
 
 | Test | Time | Run time | What it checks |
 |---|---|---|---|
-| `afm_open_circuit` | 5 s | 3 min | Air-flow meter signal lost |
-| `afm_short_to_ground` | 5 s | 3 min | Air-flow meter wiper shorted to ground (0x00) |
-| `battery_disconnected` | 5 s | 3 min | DME battery sense open (0x00), unlike `idle_battery_low` which is only low |
-| `coolant_fail` | 5 s | 3 min | Coolant sensor shorted (0x00, reads as very hot) |
-| `coolant_open_circuit` | 5 s | 3 min | Coolant sensor open (0xFF) |
-| `airtemp_fail` | 5 s | 3 min | Air temperature sensor shorted (0x00) |
-| `airtemp_open_circuit` | 5 s | 3 min | Air temperature sensor open (0xFF) |
-| `tps_fail` | 5 s | 3 min | DME throttle/idle input held at mid-scale (0x80) |
-| `tps_ch6_short_to_ground` | 5 s | 3 min | DME throttle/idle input shorted to ground (0x00) |
-| `tps_ch6_open_circuit` | 5 s | 3 min | DME throttle/idle input open (0xFF) |
-| `o2_baseline` | 25 s | 16 min | Normal oxygen sensor, the reference for the three below |
-| `o2_disconnected` | 25 s | 16 min | Oxygen sensor disconnected (flat signal) |
-| `o2_rich_stuck` | 25 s | 16 min | Oxygen sensor stuck reading rich |
-| `o2_lean_stuck` | 25 s | 16 min | Oxygen sensor stuck reading lean |
-| `ref_sensor_loss` | 8 s | 5 min | Reference (crank position) sensor signal stops at 3.5 s while the engine keeps running |
-| `ref_sensor_stuck_low` | 8 s | 5 min | Reference sensor shorted to ground from 3.5 s |
-| `ref_sensor_missing_at_start` | 8 s | 5 min | No reference signal from power-on, so the DME has to sync on the speed sensor alone |
-| `speed_sensor_loss` | 8 s | 5 min | Speed (flywheel tooth) sensor signal stops at 3.5 s |
-| `speed_sensor_stuck_low` | 8 s | 5 min | Speed sensor shorted to ground from 3.5 s |
-| `cl_ramp_to_3000_FULL_LOAD_SWITCH_STUCK_HIGH` | 10 s | 7 min | 944 NA only: the throttle switch's full-load wire to the DME stuck at the full-throttle level during a part-throttle ramp |
-| `cl_ramp_to_6000_FULL_LOAD_SWITCH_STUCK_LOW` | 10 s | 7 min | 944 NA only: the same wire stuck low, so the DME never sees full throttle |
+| `afm_open_circuit` | 5 s | 18 s | Air-flow meter signal lost |
+| `afm_short_to_ground` | 5 s | 18 s | Air-flow meter wiper shorted to ground (0x00) |
+| `battery_disconnected` | 5 s | 16 s | DME battery sense open (0x00), unlike `idle_battery_low` which is only low |
+| `coolant_fail` | 5 s | 18 s | Coolant sensor shorted (0x00, reads as very hot) |
+| `coolant_open_circuit` | 5 s | 17 s | Coolant sensor open (0xFF) |
+| `airtemp_fail` | 5 s | 16 s | Air temperature sensor shorted (0x00) |
+| `airtemp_open_circuit` | 5 s | 18 s | Air temperature sensor open (0xFF) |
+| `tps_fail` | 5 s | 16 s | DME throttle/idle input held at mid-scale (0x80) |
+| `tps_ch6_short_to_ground` | 5 s | 16 s | DME throttle/idle input shorted to ground (0x00) |
+| `tps_ch6_open_circuit` | 5 s | 17 s | DME throttle/idle input open (0xFF) |
+| `o2_baseline` | 25 s | 83 s | Normal oxygen sensor, the reference for the three below |
+| `o2_disconnected` | 25 s | 91 s | Oxygen sensor disconnected (flat signal) |
+| `o2_rich_stuck` | 25 s | 83 s | Oxygen sensor stuck reading rich |
+| `o2_lean_stuck` | 25 s | 83 s | Oxygen sensor stuck reading lean |
+| `ref_sensor_loss` | 8 s | 29 s | Reference (crank position) sensor signal stops at 3.5 s while the engine keeps running |
+| `ref_sensor_stuck_low` | 8 s | 29 s | Reference sensor shorted to ground from 3.5 s |
+| `ref_sensor_missing_at_start` | 8 s | 28 s | No reference signal from power-on, so the DME has to sync on the speed sensor alone |
+| `speed_sensor_loss` | 8 s | 25 s | Speed (flywheel tooth) sensor signal stops at 3.5 s |
+| `speed_sensor_stuck_low` | 8 s | 28 s | Speed sensor shorted to ground from 3.5 s |
+| `cl_ramp_to_3000_FULL_LOAD_SWITCH_STUCK_HIGH` | 10 s | about 35 s | 944 NA only: the throttle switch's full-load wire to the DME stuck at the full-throttle level during a part-throttle ramp |
+| `cl_ramp_to_6000_FULL_LOAD_SWITCH_STUCK_LOW` | 10 s | about 35 s | 944 NA only: the same wire stuck low, so the DME never sees full throttle |
 
 ### <a id="tests-klr-sensor-and-wiring-faults"></a>KLR sensor and wiring faults
 
@@ -2340,30 +2723,30 @@ once the fault has shown up.
 
 | Test | Time | Run time | What it checks |
 |---|---|---|---|
-| `tps_open_circuit` | 10 s | 6 min | KLR throttle sensor open (0xFF) at idle; expect DTC 4-2 |
-| `ramp_to_redline_KLR_TPS_HIGH` | 10 s | 6 min | `ramp_to_redline` with the throttle sensor allowed past its legal maximum; expect DTC 4-2 |
-| `cl_ramp_to_3000_TPS0` | 8 s | 6 min | KLR throttle sensor shorted to ground (0x00) |
-| `cl_ramp_to_3000_KLR_TPS_SUPPLY_LOW` | 8 s | 6 min | KLR throttle sensor supply voltage low |
-| `cl_ramp_to_3000_KLR_TPS_SUPPLY_LOST` | 8 s | 6 min | KLR throttle sensor supply gone (0x00) |
-| `cl_ramp_to_3000_KLR_BATT_LOW` | 11 s | 8 min | KLR battery reading low |
-| `cl_ramp_to_3000_KLR_BATT_DISCONNECTED` | 11 s | 8 min | KLR battery sense open (reads 0) |
-| `cl_ramp_to_3000_KLR_TRIGGER_STUCK_HIGH` | 6 s | 4 min | Crank reference wire to the KLR stuck high from 3 s, holding the KLR in reset |
-| `cl_ramp_to_3000_KLR_TRIGGER_STUCK_LOW` | 6 s | 4 min | The same wire stuck low, so the KLR never re-syncs to TDC (not yet confirmed on a real car) |
-| `cl_ramp_to_3000_KLR_IGN_IN_STUCK_HIGH` | 6 s | 4 min | DME ignition signal to the KLR stuck high from 3 s |
-| `cl_ramp_to_3000_KLR_IGN_IN_STUCK_LOW` | 6 s | 4 min | The same signal stuck low (not yet confirmed on a real car) |
-| `cl_ramp_to_3000_KLR_FULL_LOAD_STUCK_HIGH` | 10 s | 7 min | KLR-to-DME full-load wire stuck at the full-throttle level during a part-throttle ramp |
-| `cl_ramp_to_6000_KLR_FULL_LOAD_STUCK_LOW` | 10 s | 7 min | The full-load wire stuck low, so the DME never sees full throttle |
+| `tps_open_circuit` | 10 s | 36 s | KLR throttle sensor open (0xFF) at idle; expect DTC 4-2 |
+| `ramp_to_redline_KLR_TPS_HIGH` | 10 s | 33 s | `ramp_to_redline` with the throttle sensor allowed past its legal maximum; expect DTC 4-2 |
+| `cl_ramp_to_3000_TPS0` | 8 s | 28 s | KLR throttle sensor shorted to ground (0x00) |
+| `cl_ramp_to_3000_KLR_TPS_SUPPLY_LOW` | 8 s | 31 s | KLR throttle sensor supply voltage low |
+| `cl_ramp_to_3000_KLR_TPS_SUPPLY_LOST` | 8 s | 28 s | KLR throttle sensor supply gone (0x00) |
+| `cl_ramp_to_3000_KLR_BATT_LOW` | 11 s | 38 s | KLR battery reading low |
+| `cl_ramp_to_3000_KLR_BATT_DISCONNECTED` | 11 s | 43 s | KLR battery sense open (reads 0) |
+| `cl_ramp_to_3000_KLR_TRIGGER_STUCK_HIGH` | 6 s | 20 s | Crank reference wire to the KLR stuck high from 3 s, holding the KLR in reset |
+| `cl_ramp_to_3000_KLR_TRIGGER_STUCK_LOW` | 6 s | 20 s | The same wire stuck low, so the KLR never re-syncs to TDC (not yet confirmed on a real car) |
+| `cl_ramp_to_3000_KLR_IGN_IN_STUCK_HIGH` | 6 s | 21 s | DME ignition signal to the KLR stuck high from 3 s |
+| `cl_ramp_to_3000_KLR_IGN_IN_STUCK_LOW` | 6 s | 23 s | The same signal stuck low (not yet confirmed on a real car) |
+| `cl_ramp_to_3000_KLR_FULL_LOAD_STUCK_HIGH` | 10 s | 35 s | KLR-to-DME full-load wire stuck at the full-throttle level during a part-throttle ramp |
+| `cl_ramp_to_6000_KLR_FULL_LOAD_STUCK_LOW` | 10 s | 35 s | The full-load wire stuck low, so the DME never sees full throttle |
 
 ### <a id="tests-boost"></a>Boost
 
 | Test | Time | Run time | What it checks |
 |---|---|---|---|
-| `cl_ramp_to_3000_BOOST_OPEN_CIRCUIT` | 10 s | 7 min | Boost (MAP) sensor open (0xFF) |
-| `cl_ramp_to_3000_BOOST_STEP_OVERBOOST` | 30 s | 21 min | Boost held at 4 psi, then raised 1 psi a second, to find where the KLR sets DTC 3-2 (overboost) |
-| `cl_ramp_to_3000_BOOST_STEP_DOWN` | 30 s | 21 min | Boost lowered 1 psi a second from 4 psi into vacuum, to find where the KLR sets DTC 3-1 (boost too low) |
-| `cl_ramp_to_5000_BOOST_LOW` | 10 s | 7 min | Boost reading lower than normal (a boost leak) on a ramp to 5000 rpm |
-| `cl_ramp_to_6000_BOOST_LOW` | 20 s | 14 min | The same low boost on a ramp to 6000 rpm |
-| `cl_wot_3000_BOOST_ZERO` | 12 s | 8 min | Boost sensor shorted (0x00) at full throttle with the rev limiter set to 3000 rpm; expect DTC 3-3 at about 9.4 s |
+| `cl_ramp_to_3000_BOOST_OPEN_CIRCUIT` | 10 s | 40 s | Boost (MAP) sensor open (0xFF) |
+| `cl_ramp_to_3000_BOOST_STEP_OVERBOOST` | 30 s | 1.8 min | Boost held at 4 psi, then raised 1 psi a second, to find where the KLR sets DTC 3-2 (overboost) |
+| `cl_ramp_to_3000_BOOST_STEP_DOWN` | 30 s | 1.8 min | Boost lowered 1 psi a second from 4 psi into vacuum, to find where the KLR sets DTC 3-1 (boost too low) |
+| `cl_ramp_to_5000_BOOST_LOW` | 10 s | 34 s | Boost reading lower than normal (a boost leak) on a ramp to 5000 rpm |
+| `cl_ramp_to_6000_BOOST_LOW` | 20 s | 71 s | The same low boost on a ramp to 6000 rpm |
+| `cl_wot_3000_BOOST_ZERO` | 12 s | 41 s | Boost sensor shorted (0x00) at full throttle with the rev limiter set to 3000 rpm; expect DTC 3-3 at about 9.4 s |
 
 ## Appendix B. How the closed-loop models work
 

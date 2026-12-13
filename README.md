@@ -56,7 +56,7 @@ and open its page:
 
 | Car | DME image in `bin_images/dme` | Start | Open |
 |---|---|---|---|
-| 944 NA | `944NA_DME_28pin.bin` (from [Rogue Tuning](https://roguetuning.com/diy_free_944_tuning_tools)) | `--variant na` | http://127.0.0.1:8944/?live |
+| 944 NA | `944NA_Rogue88_28pin.bin` (from [Rogue Tuning](https://roguetuning.com/diy_free_944_tuning_tools)) | `--variant na` | http://127.0.0.1:8944/?live |
 | BMW E30 325i (early access) | `BMW_E30_325i_081.bin` (TunerPro's [`BMW_E30_081.bin`](https://www.tunerpro.net/download/bins/BMW/), renamed; the US car's `BMW_E30_325i_073.bin` from [ecuconnections](https://www.ecuconnections.com/forum/viewtopic.php?t=25547)) | `--variant e30` | http://127.0.0.1:8325/?live |
 | 911 Carrera 3.2 (early access) | `911_87USA_082.bin` | `--variant 911` | http://127.0.0.1:8911/?live |
 
