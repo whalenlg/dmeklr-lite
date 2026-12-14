@@ -336,7 +336,7 @@ back to it.
    above, this is the folder you ran them in, usually your home folder:
 
    ```sh
-   cd ~          # the folder with dmeklr-lite-v1.1.3-macos-arm64 (or similar) in it
+   cd ~          # the folder with dmeklr-lite-v1.0.13-macos-arm64 (or similar) in it
    ls -d dmeklr-lite-*
    ```
 
@@ -398,7 +398,7 @@ The copy runs only once. To copy again, or from a folder somewhere else,
 run one of these from the **new** version's folder:
 
 ```sh
-node upgrade_lite.mjs --from ~/Downloads/dmeklr-lite-v1.1.3-macos-arm64
+node upgrade_lite.mjs --from ~/Downloads/dmeklr-lite-v1.0.13-macos-arm64
 node upgrade_lite.mjs --again          # the newest older folder beside it, again
 node upgrade_lite.mjs --dry-run        # only list what it would copy
 ```
@@ -407,7 +407,7 @@ A disassembly workbook you edited by hand (in `dme/disassemble` or
 `klr/disassemble`) is not copied. The new version makes its workbooks
 again from your images, with its own annotations.
 
-Only the new version needs `upgrade_lite.mjs`, so upgrading from v1.1.3
+Only the new version needs `upgrade_lite.mjs`, so upgrading from v1.0.9
 or older works the same way.
 
 #### The release's regression logs and FSTs (optional)
@@ -489,9 +489,9 @@ simulator in the package. Each car's bridge listens on its own port:
 | Car | DME image in `bin_images/dme` | Start one car (Windows: `run_lite.cmd ...`) | Open |
 |---|---|---|---|
 | 951 | your 951 DME and KLR dumps (see [section 10](#10-rom-images)) | `./run_lite.sh` | **http://127.0.0.1:8951/?live** |
-| 944 NA | `944NA_Rogue88_28pin.bin` (or `.mem`; from [Rogue Tuning](https://roguetuning.com/diy_free_944_tuning_tools)) | `./run_lite.sh --variant na` | **http://127.0.0.1:8944/?live** |
+| 944 NA | `944NA_Rogue88_28pin.bin` (or `.mem`; from [Rogue Tuning](https://roguetuning.com/diy_free_944_tuning_tools)). The stock '86 car is `944NA_077_1267355191_ORIGINAL.bin`, from [CarPokes](https://carpokes.com/viewtopic.php?p=64691#p64691) (page 4 of the thread); see [The stock '86 image (077)](#the-stock-86-image-077) | `./run_lite.sh --variant na` | **http://127.0.0.1:8944/?live** |
 | BMW E30 325i (early access) | `BMW_E30_325i_081.bin`, the European car. It is TunerPro's [`BMW_E30_081.bin`](https://www.tunerpro.net/download/bins/BMW/), renamed. The US car is `BMW_E30_325i_073`, from [ecuconnections](https://www.ecuconnections.com/forum/viewtopic.php?t=25547) | `./run_lite.sh --variant e30` | **http://127.0.0.1:8325/?live** |
-| 911 Carrera 3.2 (early access) | `911_87USA_082.bin` (the 24-pin chip: `911_84USA_24pin`) | `./run_lite.sh --variant 911` | **http://127.0.0.1:8911/?live** |
+| 911 Carrera 3.2 (early access) | `911_87USA_082.bin`, from [ecuconnections](https://www.ecuconnections.com/forum/viewtopic.php?t=43444) (the 24-pin chip: `911_84USA_24pin`) | `./run_lite.sh --variant 911` | **http://127.0.0.1:8911/?live** |
 
 The NA, E30 and 911 images are known by their **file names**, not their
 contents, so use exactly these names.
@@ -756,7 +756,7 @@ the host shows ✗ *its bridge is out of date* and takes no tests.
 Every log (the full `.log` and the `.dash.log`) starts with a header line
 that says what made it:
 
-    LOG: [HEADER] format=2 version=v1.1.3 commit=<hash> sim=verilator dme=<rom> klr=<rom>
+    LOG: [HEADER] format=2 version=v1.4.2 commit=<hash> sim=verilator dme=<rom> klr=<rom>
 
 | Field | Meaning |
 |---|---|
@@ -2567,7 +2567,7 @@ directly from the testbench instead. Time is simulated seconds.
 ### Run times
 
 The **Run time** column in the tables below is the wall-clock time for one
-test on its own. The times were measured with Verilator on v1.1.3, from a
+test on its own. The times were measured with Verilator on v1.1.1, from a
 full run of the 951's stock 1986 DME and KLR ROMs shared between an Apple
 Silicon Mac mini and a second regression host. The 1989 stock and CarPokes
 performance ROMs gave the same times to within about 15%, and a `-j 7` run
