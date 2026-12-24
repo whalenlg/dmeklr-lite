@@ -18,13 +18,9 @@
  or, with options, from a downloaded copy:
      powershell -ExecutionPolicy Bypass -File install_lite_windows.ps1 [options]
 
-   -Version TAG   release to install, e.g. v1.1.3 (default: the latest)
+   -Version TAG   release to install, e.g. v1.2.0 (default: the latest)
    -Dir DIR       folder to unpack it in (default: your home folder)
    -NoPython      skip Python and the venv (only the MAPS tabs' graphs need it)
-   -Logs          also download the release's regression logs (.dash.log,
-                  run logs and reports for each ROM pair; no FSTs), without
-                  asking. Otherwise, when the release has them, it asks
-   -NoLogs        don't ask about the regression logs
    -NoStart       don't start it at the end
    -Help          this text
 ============================================================
@@ -33,8 +29,6 @@ param(
     [string]$Version = 'latest',
     [string]$Dir = $HOME,
     [switch]$NoPython,
-    [switch]$Logs,
-    [switch]$NoLogs,
     [switch]$NoStart,
     [switch]$Help
 )
@@ -166,47 +160,6 @@ if ($Py) {
         if ($LASTEXITCODE -ne 0) {
             # On Windows on ARM a package may have no ARM64 build
             Warn "pip couldn't install every package; the MAPS tabs' graphs may be missing, the rest works"
-        }
-    }
-}
-
-# -- The release's regression logs (optional) ----------------------------------
-# release_logs.py fetches them into data\dme_klr\<rom>\release_v_dash_logs
-# and release_dash_logs; LOAD LOG lists them. Asked only in a window someone
-# is typing in (not CI, not piped input). LOAD LOG can fetch them later too.
-$fetchPy = $null
-if (Test-Path (Join-Path $Pkg '.venv\Scripts\python.exe')) { $fetchPy = @((Join-Path $Pkg '.venv\Scripts\python.exe')) }
-elseif ($Py) { $fetchPy = $Py }
-$relLogs = Join-Path $Pkg 'dme_klr\release_logs.py'
-if (-not $NoLogs -and $fetchPy -and (Test-Path $relLogs)) {
-    $ask = -not $Logs -and -not $env:CI -and [Environment]::UserInteractive -and -not [Console]::IsInputRedirected
-    if ($Logs -or $ask) {
-        $info = $null
-        try {
-            $j = & $fetchPy[0] $fetchPy[1..9] $relLogs list --json --version $Version 2>$null
-            if ($LASTEXITCODE -eq 0) { $info = ($j -join "`n") | ConvertFrom-Json }
-        } catch { }
-        if (-not $info) {
-            if ($Logs) { Warn "release $Version has no regression logs to download" }
-        } else {
-            $bytes = 0
-            foreach ($r in $info.roms.PSObject.Properties) { $bytes += $r.Value.logs_bytes }
-            $mb = [math]::Round($bytes / 1e6)
-            $go = $Logs
-            if (-not $go) {
-                Step "Regression logs ($Version)"
-                $a = Read-Host "Also download this release's regression logs ($mb MB, for LOAD LOG)? [y/N]"
-                $go = $a -match '^(y|yes)$'
-            }
-            if ($go) {
-                Step "Downloading the regression logs ($mb MB)"
-                $env:DMEKLR_TMP = Join-Path $Pkg 'data'
-                & $fetchPy[0] $fetchPy[1..9] $relLogs fetch --version $Version -y
-                if ($LASTEXITCODE -ne 0) { Warn "downloading the logs failed; LOAD LOG can fetch them later" }
-                Remove-Item Env:DMEKLR_TMP -ErrorAction SilentlyContinue
-            } else {
-                Write-Host "Not now. LOAD LOG's 'Get release logs' button, or py $relLogs fetch, gets them later."
-            }
         }
     }
 }

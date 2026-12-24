@@ -43,8 +43,8 @@ Software you agree to these terms. If you don't agree, don't use it.
    images of it that you supply yourself (in bin_images/, or loaded from the
    dashboard). That firmware is NOT the author's work and is NOT covered by
    this license. It is the property of its respective owners, which may
-   include Robert Bosch GmbH, Dr. Ing. h.c. F. Porsche AG and the makers of
-   aftermarket chips. No rights of any kind in it are granted to you, by
+   include Robert Bosch GmbH, Dr. Ing. h.c. F. Porsche AG, BMW AG and the
+   makers of aftermarket chips. No rights of any kind in it are granted to you, by
    the author or anyone else. Obtaining and using it is at your own risk
    and responsibility, under the law that applies to you; the author makes
    no claim to it and gives no assurance that you may use it.
@@ -57,7 +57,9 @@ Software you agree to these terms. If you don't agree, don't use it.
    to that firmware, subject to this section.
    Product and company names are trademarks of their owners and are used
    only to identify the hardware the Software simulates; no affiliation or
-   endorsement is implied.
+   endorsement is implied. The author has no affiliation with
+   Dr. Ing. h.c. F. Porsche AG, BMW AG, Robert Bosch GmbH or any of their
+   affiliates.
 
 5. THIRD-PARTY MATERIAL
    Components made by others (the Verilator run-time library, React, React
