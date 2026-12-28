@@ -188,15 +188,15 @@ run from the package folder. It starts every car; see
 [Starting it](#starting-it).
 
 Each block finds the latest release itself (the `V=` line). To get a
-particular release instead, set `V` by hand, for example `V=v1.2.0`. The
+particular release instead, set `V` by hand, for example `V=v1.2.1`. The
 [Releases page](https://github.com/whalenlg/dmeklr-lite/releases) lists
 them.
 
 | Platform | Archive |
 |---|---|
-| macOS (Apple Silicon) | `dmeklr-lite-v1.2.0-macos-arm64.tar.gz` |
-| Linux x86_64 | `dmeklr-lite-v1.2.0-linux-x86_64.tar.gz` |
-| Windows x86_64 | `dmeklr-lite-v1.2.0-windows-x86_64.zip` |
+| macOS (Apple Silicon) | `dmeklr-lite-v1.2.1-macos-arm64.tar.gz` |
+| Linux x86_64 | `dmeklr-lite-v1.2.1-linux-x86_64.tar.gz` |
+| Windows x86_64 | `dmeklr-lite-v1.2.1-windows-x86_64.zip` |
 
 **macOS** (in Terminal):
 
@@ -244,7 +244,7 @@ To install a particular release, or into a particular folder:
 
 1. Download `install/install_lite_windows.ps1`.
 2. Run
-   `powershell -ExecutionPolicy Bypass -File install_lite_windows.ps1 -Version v1.2.0 -Dir C:\dmeklr`.
+   `powershell -ExecutionPolicy Bypass -File install_lite_windows.ps1 -Version v1.2.1 -Dir C:\dmeklr`.
    `-Help` lists the options.
 
 To do the same steps by hand, first install Node.js and Python (for
@@ -272,7 +272,7 @@ gh release download -R whalenlg/dmeklr-lite -p '*macos-arm64*'
 
 Use `linux-x86_64` or `windows-x86_64` in place of `macos-arm64` for the
 other platforms. For a particular release, put its tag after `download`
-(for example `gh release download v1.2.0 ...`).
+(for example `gh release download v1.2.1 ...`).
 
 Notes:
 
@@ -322,7 +322,7 @@ back to it.
    above, this is the folder you ran them in, usually your home folder:
 
    ```sh
-   cd ~          # the folder with dmeklr-lite-v1.2.0-macos-arm64 (or similar) in it
+   cd ~          # the folder with dmeklr-lite-v1.2.1-macos-arm64 (or similar) in it
    ls -d dmeklr-lite-*
    ```
 
@@ -384,7 +384,7 @@ The copy runs only once. To copy again, or from a folder somewhere else,
 run one of these from the **new** version's folder:
 
 ```sh
-node upgrade_lite.mjs --from ~/Downloads/dmeklr-lite-v1.2.0-macos-arm64
+node upgrade_lite.mjs --from ~/Downloads/dmeklr-lite-v1.2.1-macos-arm64
 node upgrade_lite.mjs --again          # the newest older folder beside it, again
 node upgrade_lite.mjs --dry-run        # only list what it would copy
 ```
@@ -393,7 +393,7 @@ A disassembly workbook you edited by hand (in `dme/disassemble` or
 `klr/disassemble`) is not copied. The new version makes its workbooks
 again from your images, with its own annotations.
 
-Only the new version needs `upgrade_lite.mjs`, so upgrading from v1.2.0
+Only the new version needs `upgrade_lite.mjs`, so upgrading from v1.2.1
 or older works the same way.
 
 ### What you need
@@ -429,9 +429,9 @@ the package folder, so that macOS lets the unsigned simulator run.
 
 **Where files go.** Snapshots, captured logs, replay logs and the
 map-graph cache go to the `data/` folder in the package. If the
-environment variable `DMEKLR_TMP` is set, lite uses that folder **in place
-of** `data/`. To keep lite on its own `data/` folder, either remove the `DMEKLR_TMP` line from your shell profile and
-open a new terminal, or start lite with `env -u DMEKLR_TMP ./run_lite.sh`.
+environment variable `DMEKLR_TMP` is set, the package uses that folder **in place
+of** `data/`. To keep it on its own `data/` folder, either remove the `DMEKLR_TMP` line from your shell profile and
+open a new terminal, or start it with `env -u DMEKLR_TMP ./run_lite.sh`.
 The package's `README.txt` has the same steps.
 
 #### The other cars
@@ -581,7 +581,7 @@ environment.
 Every log (the full `.log` and the `.dash.log`) starts with a header line
 that says what made it:
 
-    LOG: [HEADER] format=2 version=v1.2.0 commit=<hash> sim=verilator dme=<rom> klr=<rom>
+    LOG: [HEADER] format=2 version=v1.2.1 commit=<hash> sim=verilator dme=<rom> klr=<rom>
 
 | Field | Meaning |
 |---|---|
@@ -646,7 +646,7 @@ somewhere else, run
 | **DME PHASE** | The DME's `[PHASE]` events (resets, sync, mode changes) as a list |
 | **DME DIAG** | The diagnostic stream the DME would send (`send_diag_p2` pages), as a table and a chart |
 | **DME MAPS / DME RPM MAPS** | Every numbered map and directly addressed table lookup the firmware made, against time or against RPM (section 9) |
-| **KLR OVERVIEW** | KLR state and the boost-control view (target boost from the map compared with the measured value). Below them are the key boost and knock registers (MAP, PID terms, CV duty, knock integrator and thresholds, per-cylinder retard, blink codes) and the control flags (hover a register or flag for its description) |
+| **KLR OVERVIEW** | KLR state and the boost-control view (target boost from the map compared with the measured value). Below them are the key boost and knock registers (MAP, PID terms, CV duty, knock integrator and thresholds, per-cylinder retard, blink codes) and the control flags (hover a register or flag for its description). **CYL** beside a retard or knock threshold is the cylinder whose value is there now: the KLR moves these values along one address at every firing, so it changes with each one. KLR IRAM shows it too. Pause to see an exact moment. There is no **CYL** in the instant the KLR is moving the values, or in older logs |
 | **KLR PORTS / KLR IRAM** | The 8048's ports and its 64 bytes of RAM |
 | **KLR CHARTS / KLR RPM CHARTS** | Knock retard, coil pulse, knock output and count, boost, full load and more, against time or RPM |
 | **KLR PHASE / KLR DIAG** | KLR events and diagnostics. The events include each knock detected (`KNOCK_DETECTED`, the knock output pulsing low) and its cylinder, the ignition retard it adds to that cylinder in degrees, with all four cylinders' retard (`KNOCK_RETARD added`, then `cleared` once every cylinder is back to 0; one `KNOCK_RETARD forced` when the KLR retards without a knock, as with a bad knock sensor), and each change of the boost taken off for knock in psi (`BOOST_CUT`) |
@@ -1487,6 +1487,16 @@ and the wastegate's opening, the KLR, and **DME PHASE / KLR PHASE**
 event markers (toggle them at the top). The tooltip lists phase events within
 ±60 ms.
 
+The **LAMBDA** graph shows what the O2 sensor does to the fuel:
+
+- **lambda correction**: how much fuel the DME adds (above 0) or takes out
+  (below 0), in percent. It is 0 while the DME isn't correcting, and has no line
+  on a car coded without it.
+- **O2 sensor**: 1 rich, 0 lean. A working sensor keeps switching. An open one
+  reads rich.
+- **closed loop**: 1 while the DME corrects from the sensor. It stops at full
+  throttle and high load, and on a cold engine.
+
 **MEMORY PICKER** charts anything you choose against time:
 
 1. Pick the source: **DME iram**, **KLR ram**, **DME map / table** or **KLR
@@ -1776,7 +1786,7 @@ per line:
 | Symptom | Cause / fix |
 |---|---|
 | **● OFFLINE** and a red note | The bridge isn't running, or is on another port. Start `run_lite.sh`, or use `?live=<url>` |
-| Lite's logs and snapshots are not in its `data/` folder | `DMEKLR_TMP` is set in your shell, and lite uses that folder in place of `data/`. Check with `echo $DMEKLR_TMP`. Remove it from your shell profile and open a new terminal, or start lite with `env -u DMEKLR_TMP ./run_lite.sh` |
+| Logs and snapshots are not in the package's `data/` folder | `DMEKLR_TMP` is set in your shell, and the package uses that folder in place of `data/`. Check with `echo $DMEKLR_TMP`. Remove it from your shell profile and open a new terminal, or start it with `env -u DMEKLR_TMP ./run_lite.sh` |
 | Only one car in the **▶ car picker** | Only that car's bridge is running. Start the others with `./run_lite.sh --all`, or one at a time with `--variant` |
 | Clicking a tab in live mode does nothing | The browser blocked the pop-up. Allow pop-ups for the page |
 | `No disassembly from the bridge.` | The bridge couldn't read the asm tables. Check its terminal output |
@@ -2211,7 +2221,7 @@ flowchart TB
     subgraph AIR["Air Loop (TURBO_MODEL)"]
         direction LR
         TRB["Turbo<br/>Setup's Curve, Else K26/8<br/>Boost vs RPM x Throttle"]
-        WG["Wastegate Limit<br/>Spring + 12 psi x CV Duty,<br/>Or Boost Controller Setting"]
+        WG["Wastegate Limit<br/>Spring + 13 psi x CV Duty^5,<br/>Or Boost Controller Setting"]
         SPL["Spool<br/>Pressure Ahead Of Throttle<br/>Lag Shrinks With Air Flow"]
         THR["Throttle<br/>Flow x Upstream Pressure<br/>Wide Open From C8h"]
         MAN["Manifold<br/>Throttle Flow = Engine Pumping<br/>VE x Pressure x RPM"]
@@ -2283,16 +2293,18 @@ throttle with their own steps instead of the turbo curve.
   (its **TURBO**: K26/6, K26/8 or Evergreen Raptor), else the stock
   K26/8, scaled by the throttle from boost onset (57%) to 78.5%. The
   built-in setups run the stock car's: the K26/6 for the 1986 images, the
-  K26/8 for the others. The
+  K26/8 for the others. With the wastegate shut they make at most 18 and
+  20 psi (estimates; the KLR holds a healthy car far under that). The
   `KLR: [CVWG]` lines log it as `turbo=` (psi) and `turbo_model=`.
 - **Wastegate.** The pressure where the wastegate opens: the spring (7 psi,
-  or the setup's) plus 12 psi times the KLR's cycling valve open duty. With
+  or the setup's) plus 13 psi times the fifth power of the KLR's cycling valve open duty (fitted
+  to the KLR's own duty map, which holds ~10.4 psi at 74 to 85 % open). With
   a boost controller instead, the controller's setting, never below the
   spring; the CV is then out of the loop. The turbo aims at the lower of
   the two (`wastegate limit=`, `wastegate open=` in the log).
 - **Spool.** The pressure ahead of the throttle closes on that aim with a
   time constant that shrinks as the engine's air flow grows (fitted to the
-  carpokes_v6.1 Raptor log, 1.85 s at 87 g/s), between 0.3 and 4 s. In a
+  Raptor log, 1.85 s at 87 g/s), between 0.3 and 4 s. In a
   fuel cut the turbo has no exhaust energy and falls to 1 bar in about 150 ms.
 - **Throttle.** It passes the AFM curve's flow for its position, times the
   upstream pressure over 1 bar, choked until the manifold reaches 0.528 of
@@ -2492,7 +2504,7 @@ so the fuel comes from the 2.27 ms: 5.84 cc/s × 2.27 ms ≈ 0.0133 cc
 | Setting | Default | Define |
 |---|---|---|
 | Idle speed (before engine sync, and the crank target) | 840 rpm | `CL_RPM_TARGET` |
-| Stall floor | 400 rpm | `CL_RPM_MIN` |
+| Stall floor | 400 rpm; an engine that loses the KLR's sparks (951) stops there | `CL_RPM_MIN`, `no_spark` |
 | Rev limit | 6800 rpm | `CL_RPM_MAX` |
 | Inertia (divides each revolution's net torque) | 3 | `CL_INERTIA` |
 | Friction, base | 26 | `CL_FRICTION` |
